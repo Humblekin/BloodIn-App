@@ -8,5 +8,5 @@
       "@/*": ["src/*"]
     }
   },
-  "exclude": ["supabase", "node_modules"]
+  "exclude": ["health-worker-portal", "supabase", "node_modules"]
 }
