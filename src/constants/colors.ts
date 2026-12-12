@@ -3,11 +3,11 @@
 export const Colors = {
   // ─── Brand ───────────────────────────────────────────────
   primary: {
-    DEFAULT: '#A91F35',
-    light: '#C94A5B',
-    dark: '#79182A',
-    subtle: '#F6E8E8',
-    muted: '#D6A2A6',
+    DEFAULT: '#B0223B',
+    light: '#D15A69',
+    dark: '#7E192E',
+    subtle: '#F8E9E9',
+    muted: '#D9A4AA',
   },
 
   // ─── Dark / Typography ──────────────────────────────────
@@ -37,17 +37,17 @@ export const Colors = {
     DEFAULT: '#E1DDD3',
     light: '#EBE7DE',
     dark: '#CAC5BA',
-    focus: '#A91F35',
+    focus: '#B0223B',
   },
 
   // ─── Semantic ───────────────────────────────────────────
   semantic: {
     // Critical / Emergency — used sparingly for blood requests, safety
     critical: {
-      DEFAULT: '#A91F35',
-      light: '#F6E8E8',
-      dark: '#79182A',
-      text: '#A91F35',
+      DEFAULT: '#B0223B',
+      light: '#F8E9E9',
+      dark: '#7E192E',
+      text: '#A51D35',
     },
     // Success — verification, completed actions
     success: {
@@ -96,13 +96,14 @@ export const Colors = {
   // ─── Orbit-specific Colors ─────────────────────────────
   orbit: {
     background: '#F2EFE7',
-    ring: 'rgba(169, 31, 53, 0.18)',
-    ringActive: 'rgba(169, 31, 53, 0.34)',
+    ring: 'rgba(176, 34, 59, 0.2)',
+    ringActive: 'rgba(176, 34, 59, 0.38)',
+    ringStrong: 'rgba(176, 34, 59, 0.72)',
     node: '#FFFEFA',
-    nodeBorder: '#A91F35',
+    nodeBorder: '#B0223B',
     connectionLine: 'rgba(83, 109, 112, 0.17)',
-    glow: 'rgba(169, 31, 53, 0.08)',
-    centerRing: '#A91F35',
+    glow: 'rgba(176, 34, 59, 0.1)',
+    centerRing: '#B0223B',
   },
 
   // ─── Utility ────────────────────────────────────────────
@@ -122,7 +123,13 @@ export type ColorToken = typeof Colors;
 // ─── Compatibility aliases ─────────────────────────────────
 // Used by screens/components that reference a lowercase `colors` design system.
 export const colors = {
-  primary: { default: Colors.primary.DEFAULT, light: Colors.primary.light, dark: Colors.primary.dark },
+  primary: {
+    default: Colors.primary.DEFAULT,
+    light: Colors.primary.light,
+    dark: Colors.primary.dark,
+    subtle: Colors.primary.subtle,
+    muted: Colors.primary.muted,
+  },
   background: { default: Colors.background.DEFAULT, card: Colors.surface.DEFAULT, secondary: Colors.background.secondary },
   border: { default: Colors.border.DEFAULT, light: Colors.border.light, dark: Colors.border.dark },
   surface: { default: Colors.surface.DEFAULT, secondary: Colors.surface.secondary },

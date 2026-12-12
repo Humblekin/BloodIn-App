@@ -154,8 +154,8 @@ export default function EditProfileScreen() {
               name="displayName"
               render={({ field: { onChange, onBlur, value } }) => (
                 <Input
-                  label="Display Name"
-                  placeholder="Your full name or alias"
+                  label="Name"
+                  placeholder="Name shown to other members"
                   autoCapitalize="words"
                   leftIcon={<User size={20} color={Colors.dark.tertiary} />}
                   value={value}
@@ -171,8 +171,8 @@ export default function EditProfileScreen() {
               name="bio"
               render={({ field: { onChange, onBlur, value } }) => (
                 <Input
-                  label="Bio"
-                  placeholder="Tell us a bit about yourself"
+                  label="About you"
+                  placeholder="A short introduction (optional)"
                   multiline
                   numberOfLines={3}
                   leftIcon={<FileText size={20} color={Colors.dark.tertiary} />}
@@ -203,15 +203,15 @@ export default function EditProfileScreen() {
 
             {/* Donation Willingness Preference */}
             <View style={styles.willingnessSection}>
-              <Text style={styles.sectionLabel}>Blood Donation Willingness</Text>
+              <Text style={styles.sectionLabel}>Donation willingness</Text>
               <Text style={styles.helperText}>
-                Are you willing to be contacted about donating blood?
+                Choose whether members may contact you about donating. This is not a medical eligibility decision.
               </Text>
               <View style={styles.willingnessOptions}>
                 {[
-                  { id: 'willing', label: 'Yes, I am willing' },
-                  { id: 'not_willing', label: 'No, I am not willing' },
-                  { id: 'unspecified', label: 'Prefer not to decide yet' },
+                  { id: 'willing', label: 'I am open to being contacted' },
+                  { id: 'not_willing', label: 'Do not contact me about donating' },
+                  { id: 'unspecified', label: 'I have not decided' },
                 ].map((opt) => (
                   <TouchableOpacity
                     key={opt.id}
@@ -244,7 +244,8 @@ export default function EditProfileScreen() {
             </View>
 
             <View style={styles.locationSection}>
-              <Text style={styles.sectionLabel}>Location</Text>
+              <Text style={styles.sectionLabel}>Home area</Text>
+              <Text style={styles.helperText}>Set the area shown on your profile. Your visibility is managed in Privacy.</Text>
               <LocationPicker
                 currentLocationName={selectedLocation?.name}
                 onLocationSelect={setSelectedLocation}

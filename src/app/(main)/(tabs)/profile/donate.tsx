@@ -155,7 +155,7 @@ export default function DonateScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header title="Donor Card" showBack variant="brand" />
+      <Header title="Donate programme" showBack variant="brand" />
       <Screen scrollable padding>
         {loading ? (
           <LoadingSkeleton rows={3} inset={false} />
@@ -193,14 +193,14 @@ export default function DonateScreen() {
                     color={Colors.dark.DEFAULT}
                     backgroundColor={Colors.white}
                   />
-                  <Text style={styles.qrCaption}>SCAN TO RECORD A DONATION</Text>
+                  <Text style={styles.qrCaption}>SHOW TO A VERIFIED HEALTH WORKER</Text>
                 </View>
 
                 <View style={styles.codeBlock}>
                   <Text style={styles.codeLabel}>MEMBER CODE</Text>
                   <Text selectable style={styles.codeText}>{card.memberCode}</Text>
                   <Text style={styles.codeHint}>
-                    Show this code or QR to a verified health worker when you donate.
+                    A verified health worker can use this code to record a donation. Donation eligibility is assessed by qualified staff.
                   </Text>
                 </View>
 
@@ -516,8 +516,8 @@ const styles = StyleSheet.create({
   },
   donorCard: {
     marginBottom: Spacing.lg,
-    backgroundColor: '#FFFCF8',
-    borderColor: '#E8DED4',
+    backgroundColor: Colors.background.elevated,
+    borderColor: Colors.primary.muted,
     borderWidth: 1,
     borderRadius: 24,
     elevation: 3,
@@ -529,13 +529,13 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.md,
     marginBottom: Spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: '#E8DED4',
+    borderBottomColor: Colors.primary.muted,
   },
   cardBrandMark: {
     width: 38,
     height: 38,
     borderRadius: 13,
-    backgroundColor: Colors.primary.dark,
+    backgroundColor: Colors.primary.DEFAULT,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -558,7 +558,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     minWidth: 68,
-    backgroundColor: '#F4E8D2',
+    backgroundColor: Colors.primary.subtle,
     borderRadius: 13,
     paddingHorizontal: Spacing.sm,
     paddingVertical: Spacing.xs,
@@ -579,7 +579,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignSelf: 'center',
     backgroundColor: Colors.white,
-    borderColor: '#E8DED4',
+    borderColor: Colors.primary.muted,
     borderWidth: 1,
     borderRadius: 18,
     padding: Spacing.md,
@@ -593,7 +593,7 @@ const styles = StyleSheet.create({
   },
   codeBlock: {
     alignItems: 'center',
-    backgroundColor: '#F7F1E9',
+    backgroundColor: Colors.primary.subtle,
     borderRadius: 15,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.md,

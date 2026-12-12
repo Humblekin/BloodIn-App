@@ -328,8 +328,8 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'rgba(40, 116, 91, 0.4)',
-    backgroundColor: 'rgba(40, 116, 91, 0.12)',
+    borderColor: 'rgba(209, 90, 105, 0.52)',
+    backgroundColor: 'rgba(209, 90, 105, 0.15)',
   },
   liveDotSlot: {
     width: 10,
@@ -341,13 +341,13 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 3.5,
-    backgroundColor: Colors.semantic.success.DEFAULT,
+    backgroundColor: Colors.primary.light,
   },
   liveText: {
     fontFamily: FontFamily.semibold,
     fontSize: FontSize.xs,
     letterSpacing: LetterSpacing.wider,
-    color: Colors.semantic.success.DEFAULT,
+    color: '#F2C4CA',
   },
   titleFilterRow: {
     flexDirection: 'row',
@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
   status: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.sm,
-    color: 'rgba(255,255,255,0.45)',
+    color: 'rgba(255,255,255,0.72)',
     marginTop: Spacing.xs,
   },
   groupFilters: { gap: 6, paddingTop: Spacing.sm, paddingBottom: 2 },

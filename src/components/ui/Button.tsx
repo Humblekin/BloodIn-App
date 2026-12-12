@@ -148,6 +148,8 @@ const styles = StyleSheet.create({
   
   variant_secondary: {
     backgroundColor: Colors.primary.subtle,
+    borderWidth: 1,
+    borderColor: `${Colors.primary.DEFAULT}20`,
   },
   textVariant_secondary: {
     color: Colors.primary.dark,
@@ -156,7 +158,7 @@ const styles = StyleSheet.create({
   variant_outline: {
     backgroundColor: Colors.background.elevated,
     borderWidth: 1,
-    borderColor: Colors.border.dark,
+    borderColor: Colors.primary.muted,
   },
   textVariant_outline: {
     color: Colors.dark.DEFAULT,

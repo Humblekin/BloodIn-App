@@ -157,7 +157,7 @@ export default function ConnectionsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header title="Network Connections" showBack variant="brand" />
+      <Header title="Connections" showBack variant="brand" />
       
       <View style={styles.tabs}>
         <TouchableOpacity 
@@ -165,7 +165,7 @@ export default function ConnectionsScreen() {
           onPress={() => setFilter('all')}
         >
           <Text style={[styles.tabText, filter === 'all' && styles.tabTextActive]}>
-            All Connections
+            Connected
           </Text>
         </TouchableOpacity>
         <TouchableOpacity 
@@ -191,7 +191,7 @@ export default function ConnectionsScreen() {
             ListEmptyComponent={
               <View style={styles.empty}>
                 <Text style={styles.emptyText}>
-                  {filter === 'all' ? 'No connections yet. Discover people to connect with.' : 'No pending requests.'}
+              {filter === 'all' ? 'No connections yet. Find members to connect with when you are ready.' : 'No connection requests to review.'}
                 </Text>
               </View>
             }

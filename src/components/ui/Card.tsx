@@ -43,7 +43,8 @@ const styles = StyleSheet.create({
   
   // Variants
   variant_elevated: {
-    ...Shadows.none,
+    ...Shadows.sm,
+    borderColor: Colors.border.light,
   },
   variant_outlined: {
     borderWidth: 1,

@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     backgroundColor: Colors.background.elevated,
     borderWidth: 1,
-    borderColor: Colors.border.light,
+    borderColor: Colors.primary.muted,
     borderRadius: 18,
     padding: Spacing.lg,
     margin: Spacing.lg,

@@ -2,7 +2,7 @@
 // Loads the privacy_settings row, maps it to the form's camelCase fields,
 // and writes changes back in snake_case so Supabase accepts them.
 import React from 'react';
-import { View, Text, StyleSheet, Switch, Alert, type StyleProp, type ViewStyle } from 'react-native';
+import { View, Text, StyleSheet, Switch, Alert, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -111,22 +111,27 @@ export default function PrivacySettingsScreen() {
           <View style={styles.sectionContent}>
             {OPTIONS[field].map((option, index) => {
               const selected = value === option;
-              const rowStyle: StyleProp<ViewStyle> = [
-                styles.optionRow,
-                index < OPTIONS[field].length - 1 && styles.optionRowBorder,
-              ];
               return (
-                <View key={option} style={rowStyle}>
+                <Pressable
+                  key={option}
+                  style={({ pressed }) => [
+                    styles.optionRow,
+                    selected && styles.optionRowSelected,
+                    index < OPTIONS[field].length - 1 && styles.optionRowBorder,
+                    pressed && styles.optionRowPressed,
+                  ]}
+                  onPress={() => onChange(option)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
+                  accessibilityLabel={OPTION_LABELS[field][option]}
+                >
                   <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
                     {OPTION_LABELS[field][option]}
                   </Text>
-                  <Button
-                    title={selected ? 'Selected' : 'Choose'}
-                    variant={selected ? 'primary' : 'outline'}
-                    size="sm"
-                    onPress={() => onChange(option)}
-                  />
-                </View>
+                  <View style={[styles.radio, selected && styles.radioSelected]}>
+                    {selected && <View style={styles.radioDot} />}
+                  </View>
+                </Pressable>
               );
             })}
           </View>
@@ -169,21 +174,21 @@ export default function PrivacySettingsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header title="Privacy Settings" showBack variant="brand" />
+      <Header title="Privacy" showBack variant="brand" />
       <Screen scrollable padding>
         <View style={styles.headerInfo}>
           <Shield size={32} color={Colors.primary.DEFAULT} style={styles.icon} />
           <Text style={styles.infoText}>
-            You control who can see your information and how you can be contacted.
+            Choose what members can see, who can message you, and which updates you receive.
           </Text>
         </View>
 
-        {renderChoiceSection('Blood Group Visibility', 'bloodGroupVisibility')}
-        {renderChoiceSection('Location Visibility', 'locationVisibility')}
-        {renderChoiceSection('Who Can Message You', 'messagingPermission')}
+        {renderChoiceSection('Blood group visibility', 'bloodGroupVisibility')}
+        {renderChoiceSection('Location visibility', 'locationVisibility')}
+        {renderChoiceSection('Who can message you', 'messagingPermission')}
 
         {renderToggleSection(
-          'Discovery',
+            'Finding members',
           <>
             <ToggleRow label="Show me in Discovery" name="showInDiscovery" trackOn={Colors.primary.DEFAULT} />
             <ToggleRow label="Show me in Orbit" name="showInOrbit" trackOn={Colors.primary.DEFAULT} />
@@ -191,20 +196,20 @@ export default function PrivacySettingsScreen() {
         )}
 
         {renderToggleSection(
-          'Notifications',
+            'Notifications',
           <>
             <ToggleRow
-              label="Emergency Requests"
+              label="Emergency requests"
               name="allowEmergencyNotifications"
               trackOn={Colors.semantic.critical.DEFAULT}
             />
             <ToggleRow
-              label="Community Updates"
+              label="Community updates"
               name="allowCommunityNotifications"
               trackOn={Colors.primary.DEFAULT}
             />
             <ToggleRow
-              label="Campaign Updates"
+              label="Campaign updates"
               name="allowCampaignNotifications"
               trackOn={Colors.primary.DEFAULT}
             />
@@ -276,11 +281,36 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    minHeight: 52,
     padding: Spacing.md,
+  },
+  optionRowSelected: {
+    backgroundColor: Colors.primary.subtle,
+  },
+  optionRowPressed: {
+    opacity: 0.75,
   },
   optionRowBorder: {
     borderBottomWidth: 1,
     borderBottomColor: Colors.border.light,
+  },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: Colors.border.dark,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioSelected: {
+    borderColor: Colors.primary.DEFAULT,
+  },
+  radioDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: Colors.primary.DEFAULT,
   },
   optionText: {
     fontFamily: FontFamily.medium,

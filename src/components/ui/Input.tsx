@@ -106,6 +106,7 @@ const styles = StyleSheet.create({
   inputContainerFocused: {
     borderColor: Colors.primary.DEFAULT,
     backgroundColor: Colors.background.elevated,
+    borderWidth: 1.5,
   },
   inputContainerError: {
     borderColor: Colors.semantic.critical.DEFAULT,

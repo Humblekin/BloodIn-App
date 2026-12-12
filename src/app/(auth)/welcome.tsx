@@ -28,7 +28,7 @@ export default function WelcomeScreen() {
           </Text>
           <CampaignCarousel compact />
           <View style={styles.tricolor}>
-            <View style={{ backgroundColor: '#A91F35' }} />
+            <View style={{ backgroundColor: Colors.primary.DEFAULT }} />
             <View style={{ backgroundColor: '#A56E22' }} />
             <View style={{ backgroundColor: '#28745B' }} />
           </View>

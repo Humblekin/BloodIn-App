@@ -159,7 +159,9 @@ const styles = StyleSheet.create({
   requestBlood: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.semantic.critical.light,
+    backgroundColor: Colors.primary.subtle,
+    borderWidth: 1,
+    borderColor: Colors.primary.muted,
     borderRadius: BorderRadius.md,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,

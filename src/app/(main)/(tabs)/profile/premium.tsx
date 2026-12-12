@@ -16,11 +16,11 @@ import { FontFamily, FontSize } from '@/constants/typography';
 import { BorderRadius, Spacing } from '@/constants/spacing';
 
 const BENEFITS = [
-  { icon: TrendingUp, title: 'Boosted Posts', desc: 'Your posts appear at the top of the feed for 48 hours' },
-  { icon: ShieldCheck, title: 'Verified Badge', desc: 'Get the premium star badge on your profile' },
-  { icon: Zap, title: 'Priority Requests', desc: 'Your blood requests are highlighted and shown first' },
-  { icon: Users, title: 'Priority Matching', desc: 'Get matched faster with donors in your network' },
-  { icon: Heart, title: 'Support the Mission', desc: 'Your subscription helps keep BloodIn free for everyone' },
+  { icon: TrendingUp, title: 'Boosted posts', desc: 'Your posts appear at the top of the feed for 48 hours.' },
+  { icon: ShieldCheck, title: 'Premium badge', desc: 'A Premium star badge appears on your profile.' },
+  { icon: Zap, title: 'Priority requests', desc: 'Your blood requests are highlighted and shown first.' },
+  { icon: Users, title: 'Priority matching', desc: 'Your profile receives priority matching with donors in your network.' },
+  { icon: Heart, title: 'Support BloodIn', desc: 'Your subscription helps support the service.' },
 ];
 
 export default function PremiumScreen() {
@@ -100,15 +100,15 @@ export default function PremiumScreen() {
             <View style={styles.starBadge}>
               <Star size={40} color={Colors.premium} fill={Colors.premium} />
             </View>
-            <Text style={styles.heroTitle}>Upgrade to Premium</Text>
+            <Text style={styles.heroTitle}>Premium membership</Text>
             <Text style={styles.heroSubtitle}>
-              Unlock exclusive features and help keep BloodIn free for everyone in need.
+              Review the included features and subscription price before continuing to payment.
             </Text>
           </View>
         )}
 
         <View style={styles.benefits}>
-          <Text style={styles.benefitsTitle}>What you get</Text>
+            <Text style={styles.benefitsTitle}>Membership benefits</Text>
           {BENEFITS.map((b) => (
             <View key={b.title} style={styles.benefitRow}>
               <View style={styles.benefitIcon}>

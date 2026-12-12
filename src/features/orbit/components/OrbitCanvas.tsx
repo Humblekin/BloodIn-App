@@ -56,16 +56,16 @@ const REVOLUTION_DURATION_MS = 90000;
 // Shell ring colours — every orbit uses the single brand colour so the shells
 // read as one cohesive atom (like path lines in a Bohr model diagram).
 const RING_COLORS = [
-  'rgba(169, 31, 53, 0.72)',
-  'rgba(169, 31, 53, 0.72)',
-  'rgba(169, 31, 53, 0.72)',
+  Colors.orbit.ringStrong,
+  Colors.orbit.ringStrong,
+  Colors.orbit.ringStrong,
 ];
 
 // Soft outer glow underneath each ring to lift it off the background
 const RING_GLOW_COLORS = [
-  'rgba(169, 31, 53, 0.1)',
-  'rgba(169, 31, 53, 0.1)',
-  'rgba(169, 31, 53, 0.1)',
+  Colors.orbit.glow,
+  Colors.orbit.glow,
+  Colors.orbit.glow,
 ];
 
 const nodeColor = (type: OrbitNode['type']) => {
@@ -269,10 +269,10 @@ export function OrbitCanvas({ nodes = [], centerUser, onNodePress, active = true
           >
             <Path d="M-30 112 C26 62 57 72 94 104 S165 154 217 111 S316 66 430 106" stroke="#9CA99F" strokeWidth="1" opacity=".44" fill="none" />
             <Path d="M-34 139 C23 91 61 99 99 128 S166 176 224 137 S328 94 432 130" stroke="#9CA99F" strokeWidth="1" opacity=".34" fill="none" />
-            <Path d="M-28 168 C28 122 66 127 108 155 S171 202 233 164 S336 124 430 157" stroke="#A91F35" strokeWidth="1" opacity=".18" fill="none" />
+            <Path d="M-28 168 C28 122 66 127 108 155 S171 202 233 164 S336 124 430 157" stroke={Colors.primary.DEFAULT} strokeWidth="1" opacity=".18" fill="none" />
             <Path d="M-24 228 C28 190 75 186 119 215 S185 265 245 226 S344 188 430 220" stroke="#9CA99F" strokeWidth="1" opacity=".32" fill="none" />
             <Path d="M-30 258 C31 219 81 217 124 245 S192 294 253 258 S349 216 432 250" stroke="#9CA99F" strokeWidth="1" opacity=".4" fill="none" />
-            <Path d="M-34 288 C30 253 86 249 131 277 S199 325 266 287 S355 247 432 280" stroke="#A91F35" strokeWidth="1" opacity=".17" fill="none" />
+            <Path d="M-34 288 C30 253 86 249 131 277 S199 325 266 287 S355 247 432 280" stroke={Colors.primary.DEFAULT} strokeWidth="1" opacity=".17" fill="none" />
             <Circle cx="72" cy="91" r="2.4" fill="#A56E22" opacity=".7" />
             <Circle cx="316" cy="306" r="2.4" fill="#28745B" opacity=".7" />
           </Svg>

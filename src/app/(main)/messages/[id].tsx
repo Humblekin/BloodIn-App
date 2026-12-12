@@ -497,7 +497,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.sm,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.background.elevated,
     borderBottomWidth: 1,
     borderBottomColor: Colors.border.light,
   },
@@ -598,7 +598,9 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 2,
   },
   bubbleThem: {
-    backgroundColor: '#F1F1F2',
+    backgroundColor: Colors.background.elevated,
+    borderWidth: 1,
+    borderColor: Colors.border.light,
     borderBottomLeftRadius: 2,
   },
   messageText: {
@@ -701,7 +703,7 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: Spacing.sm,
     marginBottom: Spacing.xs,
-    backgroundColor: '#F5F5F6',
+    backgroundColor: Colors.background.elevated,
     borderRadius: BorderRadius.full,
     borderWidth: 1,
     borderColor: Colors.border.light,

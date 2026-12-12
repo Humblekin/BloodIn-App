@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
   coverPlaceholder: {
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: colors.primary.light + '30',
+    backgroundColor: colors.primary.subtle,
   },
   placeholderText: {
     fontFamily: typography.fonts.semiBold,

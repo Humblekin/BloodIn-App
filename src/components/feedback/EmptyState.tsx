@@ -46,7 +46,12 @@ const styles = StyleSheet.create({
   },
   iconContainer: {
     marginBottom: Spacing.md,
-    opacity: 0.8,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.primary.subtle,
   },
   title: {
     fontFamily: FontFamily.semibold,

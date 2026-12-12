@@ -21,29 +21,29 @@ import { Spacing } from '@/constants/spacing';
 
 const CAMPAIGNS = [
   {
-    image: require('../../../assets/images/carousel/community-connection.jpg'),
-    eyebrow: 'A stronger network',
-    title: 'Good things move\nwhen we move together.',
+    image: require('../../../assets/images/carousel/refined-community.jpg'),
+    eyebrow: 'Discover your community',
+    title: 'Find community around\nyour blood group.',
   },
   {
-    image: require('../../../assets/images/carousel/nearby-donors.jpg'),
-    eyebrow: 'People, close by',
-    title: 'Find your people\nacross the neighbourhood.',
+    image: require('../../../assets/images/carousel/refined-nearby.jpg'),
+    eyebrow: 'Find nearby donors',
+    title: 'Discover members near\nyou, when location is on.',
   },
   {
-    image: require('../../../assets/images/carousel/voluntary-donation.jpg'),
-    eyebrow: 'Give with care',
-    title: 'A little time can\nmean a lot to someone.',
+    image: require('../../../assets/images/carousel/refined-emergency.jpg'),
+    eyebrow: 'Emergency support',
+    title: 'When help is needed,\npeople can come together.',
   },
   {
-    image: require('../../../assets/images/carousel/community-support.jpg'),
-    eyebrow: 'Support travels',
-    title: 'Care reaches further\nwhen we stay connected.',
+    image: require('../../../assets/images/carousel/refined-donation.jpg'),
+    eyebrow: 'Voluntary donation',
+    title: 'Choose to give, with\na care team by your side.',
   },
   {
-    image: require('../../../assets/images/carousel/donor-journey.jpg'),
-    eyebrow: 'Your donor journey',
-    title: 'Keep your story\nand verified record close.',
+    image: require('../../../assets/images/carousel/refined-journey.jpg'),
+    eyebrow: 'Track your donor journey',
+    title: 'Your donor record,\nclose at hand.',
   },
 ];
 

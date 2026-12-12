@@ -63,6 +63,8 @@ const styles = StyleSheet.create({
 
   variant_critical: {
     backgroundColor: Colors.semantic.critical.light,
+    borderWidth: 1,
+    borderColor: `${Colors.primary.DEFAULT}25`,
   },
   textVariant_critical: {
     color: Colors.semantic.critical.dark,

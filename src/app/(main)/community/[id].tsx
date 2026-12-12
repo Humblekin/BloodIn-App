@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
   },
   coverImage: {
     height: 160,
-    backgroundColor: Colors.primary.DEFAULT,
+    backgroundColor: Colors.primary.subtle,
     width: '100%',
   },
   coverOverlay: {
@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.2)',
+    backgroundColor: 'rgba(126,25,46,0.12)',
   },
   content: {
     paddingHorizontal: Spacing.lg,

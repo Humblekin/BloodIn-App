@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border.light,
   },
-  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: Colors.background.secondary },
+  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: Colors.primary.subtle },
   copy: { flex: 1, gap: 7 },
   lineStrong: { width: '48%', height: 10, borderRadius: 5, backgroundColor: Colors.background.secondary },
   line: { width: '78%', height: 8, borderRadius: 4, backgroundColor: Colors.background.secondary },

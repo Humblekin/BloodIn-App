@@ -159,7 +159,7 @@ export default function RequestDetailScreen() {
         <View style={[styles.redHero, { height: heroHeight, paddingTop: insets.top + 10 }]}>
           <View style={styles.heroTopBar}>
             <Pressable style={styles.heroBackButton} onPress={() => router.back()} accessibilityLabel="Go back">
-              <ArrowLeft size={20} color={colors.text.inverse} />
+              <ArrowLeft size={20} color={colors.primary.dark} />
             </Pressable>
           </View>
           <ImageBackground
@@ -350,9 +350,9 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background.default },
   center: { justifyContent: 'center', alignItems: 'center' },
   scrollContent: { paddingBottom: 24 },
-  redHero: { alignItems: 'center', backgroundColor: colors.primary.default, paddingHorizontal: 16, paddingBottom: 52 },
+  redHero: { alignItems: 'center', backgroundColor: colors.primary.subtle, paddingHorizontal: 16, paddingBottom: 52 },
   heroTopBar: { width: '100%', flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
-  heroBackButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
+  heroBackButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.background.card, borderWidth: 1, borderColor: colors.primary.muted, alignItems: 'center', justifyContent: 'center' },
   detailPhoto: {
     overflow: 'hidden',
     borderTopLeftRadius: 120,
@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 24,
     borderBottomRightRadius: 24,
     borderWidth: 3,
-    borderColor: colors.text.inverse,
+    borderColor: colors.primary.default,
   },
   detailPhotoImage: {
     borderTopLeftRadius: 120,

@@ -115,6 +115,8 @@ const styles = StyleSheet.create({
   },
   iconBackgroundActive: {
     backgroundColor: Colors.primary.subtle,
+    borderWidth: 1,
+    borderColor: Colors.primary.muted,
   },
   tabLabel: {
     fontFamily: FontFamily.medium,

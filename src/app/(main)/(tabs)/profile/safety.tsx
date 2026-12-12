@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Colors } from '@/constants/colors';
 import { FontFamily, FontSize } from '@/constants/typography';
 import { Spacing } from '@/constants/spacing';
-import { ShieldAlert, FileText, UserCheck } from 'lucide-react-native';
+import { ShieldAlert, UserCheck, Flag } from 'lucide-react-native';
 import { useAuthStore } from '@/features/auth/stores/authStore';
 import { useBlocking } from '@/features/moderation/hooks/useModeration';
 import { moderationService } from '@/features/moderation/services/moderationService';
@@ -78,14 +78,14 @@ export default function SafetyCenterScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.heroSection}>
           <ShieldAlert size={48} color={Colors.primary.DEFAULT} style={styles.heroIcon} />
-          <Text style={styles.heroTitle}>Your Safety Matters</Text>
+          <Text style={styles.heroTitle}>Stay safe on BloodIn</Text>
           <Text style={styles.heroDesc}>
-            BloodIn is committed to providing a safe, verified platform for people and organizations to connect around blood needs.
+            Connect with care. Keep personal details private until you are comfortable, and use the reporting and blocking tools when needed.
           </Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Safety Guidelines</Text>
+            <Text style={styles.sectionTitle}>Safety guidelines</Text>
 
           <View style={styles.guidelineCard}>
             <View style={styles.guidelineRow}>
@@ -93,8 +93,8 @@ export default function SafetyCenterScreen() {
                 <Text style={styles.guidelineNumberText}>1</Text>
               </View>
               <View style={styles.guidelineTextGroup}>
-                <Text style={styles.guidelineTitle}>Never pay for blood</Text>
-                <Text style={styles.guidelineDesc}>Selling or buying blood is illegal and strictly prohibited on BloodIn.</Text>
+                <Text style={styles.guidelineTitle}>Do not buy or sell blood</Text>
+                <Text style={styles.guidelineDesc}>BloodIn does not allow offers to buy or sell blood. Use established health facilities for care.</Text>
               </View>
             </View>
 
@@ -103,8 +103,8 @@ export default function SafetyCenterScreen() {
                 <Text style={styles.guidelineNumberText}>2</Text>
               </View>
               <View style={styles.guidelineTextGroup}>
-                <Text style={styles.guidelineTitle}>Verify at the hospital</Text>
-                <Text style={styles.guidelineDesc}>All donations must be medically screened by certified professionals.</Text>
+                <Text style={styles.guidelineTitle}>Let qualified staff guide donation</Text>
+                <Text style={styles.guidelineDesc}>Donation suitability and screening must be confirmed by qualified health staff.</Text>
               </View>
             </View>
 
@@ -113,15 +113,15 @@ export default function SafetyCenterScreen() {
                 <Text style={styles.guidelineNumberText}>3</Text>
               </View>
               <View style={styles.guidelineTextGroup}>
-                <Text style={styles.guidelineTitle}>Protect your privacy</Text>
-                <Text style={styles.guidelineDesc}>Only share your phone number when you have confirmed a donation plan.</Text>
+                <Text style={styles.guidelineTitle}>Share personal details carefully</Text>
+                <Text style={styles.guidelineDesc}>Keep contact details private until you are comfortable and have agreed on a safe plan.</Text>
               </View>
             </View>
           </View>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Blocked Users</Text>
+          <Text style={styles.sectionTitle}>Blocked members</Text>
           <Text style={styles.sectionDesc}>
             People you have blocked can no longer find you, see your requests or posts, or message you.
           </Text>
@@ -164,13 +164,15 @@ export default function SafetyCenterScreen() {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Tools</Text>
-
-          <TouchableOpacity style={styles.actionCard} activeOpacity={0.7} onPress={() => router.push('/legal?document=terms')}>
-            <FileText size={24} color={Colors.dark.secondary} />
+          <Text style={styles.sectionTitle}>Reporting</Text>
+          <Text style={styles.sectionDesc}>
+            To report a member, open Connections and press and hold their profile. You can also block them there.
+          </Text>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open connections to report or block a member" style={styles.actionCard} activeOpacity={0.7} onPress={() => router.push('/(main)/(tabs)/profile/connections')}>
+            <Flag size={24} color={Colors.primary.DEFAULT} />
             <View style={styles.actionTextGroup}>
-              <Text style={styles.actionTitle}>Terms of Use</Text>
-              <Text style={styles.actionDesc}>Read the BloodIn platform terms</Text>
+              <Text style={styles.actionTitle}>Open connections</Text>
+              <Text style={styles.actionDesc}>Press and hold a connection for report or block options</Text>
             </View>
           </TouchableOpacity>
         </View>

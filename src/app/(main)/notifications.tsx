@@ -150,8 +150,9 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.md,
   },
   notificationUnread: {
-    backgroundColor: Colors.white,
-    elevation: 2,
+    backgroundColor: Colors.background.elevated,
+    borderWidth: 1,
+    borderColor: Colors.primary.muted,
   },
   iconContainer: {
     width: 48,

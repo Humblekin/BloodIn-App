@@ -18,38 +18,38 @@ export default function ProfileScreen() {
 
   const menuItems = [
     {
-      label: 'Edit Profile',
-      description: profile?.display_name || 'Your name, bio and blood group',
+      label: 'Edit profile',
+      description: 'Update your photo, name, blood group and home area',
       icon: <UserCog size={22} color={Colors.primary.DEFAULT} />,
       onPress: () => router.push('/(main)/(tabs)/profile/edit'),
     },
     {
       label: 'Connections',
-      description: 'People in your blood network',
+      description: 'People you have connected with and requests',
       icon: <Users size={22} color={Colors.primary.DEFAULT} />,
       onPress: () => router.push('/(main)/(tabs)/profile/connections'),
     },
     {
-      label: 'Privacy Settings',
-      description: 'Who can see you and contact you',
+      label: 'Privacy',
+      description: 'Choose what others can see and how they contact you',
       icon: <Lock size={22} color={Colors.primary.DEFAULT} />,
       onPress: () => router.push('/(main)/(tabs)/profile/privacy'),
     },
     {
-      label: 'Safety Center',
-      description: 'Guidelines, blocking and reporting',
+      label: 'Safety center',
+      description: 'Guidance, blocked members and reporting',
       icon: <ShieldCheck size={22} color={Colors.primary.DEFAULT} />,
       onPress: () => router.push('/(main)/(tabs)/profile/safety'),
     },
     {
-      label: 'Terms & Privacy',
-      description: 'Read BloodIn legal documents',
+      label: 'Terms & privacy',
+      description: 'Review BloodIn’s draft legal documents',
       icon: <FileText size={22} color={Colors.primary.DEFAULT} />,
       onPress: () => router.push('/legal'),
     },
     {
       label: 'Premium',
-      description: profile?.is_premium ? 'You are a Premium member' : 'Upgrade for priority features',
+      description: profile?.is_premium ? 'Your membership and benefits' : 'Membership benefits and payment',
       icon: <Star size={22} color={Colors.premium} />,
       onPress: () => router.push('/(main)/(tabs)/profile/premium'),
     },
@@ -89,9 +89,9 @@ export default function ProfileScreen() {
             <Heart size={22} color={Colors.primary.DEFAULT} />
           </View>
           <View style={styles.menuTextGroup}>
-            <Text style={styles.menuLabel}>Donate Programme</Text>
+            <Text style={styles.menuLabel}>Donate programme</Text>
             <Text style={styles.menuDescription}>
-              Your donor card and verified donation history
+              Donor card, donation history and programme details
             </Text>
           </View>
           <ChevronRight size={20} color={Colors.primary.DEFAULT} />
@@ -116,7 +116,7 @@ export default function ProfileScreen() {
             </TouchableOpacity>
           ))}
 
-          <TouchableOpacity style={[styles.menuItem, styles.signOutItem]} activeOpacity={0.7} onPress={signOut}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Sign out" style={[styles.menuItem, styles.signOutItem]} activeOpacity={0.7} onPress={signOut}>
             <View style={styles.menuIcon}>
               <LogOut size={22} color={Colors.semantic.critical.DEFAULT} />
             </View>

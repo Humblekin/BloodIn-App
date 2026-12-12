@@ -284,6 +284,7 @@ const styles = StyleSheet.create({
   bloodGroupButtonActive: {
     backgroundColor: colors.primary.default,
     borderColor: colors.primary.default,
+    borderWidth: 2,
   },
   bloodGroupText: {
     fontFamily: typography.fonts.bold,
@@ -307,7 +308,7 @@ const styles = StyleSheet.create({
   },
   urgencyButtonActive: {
     borderColor: colors.primary.default,
-    backgroundColor: colors.primary.light,
+    backgroundColor: colors.primary.subtle,
   },
   urgencyText: {
     fontFamily: typography.fonts.medium,
@@ -326,7 +327,7 @@ const styles = StyleSheet.create({
   },
   input: {
     backgroundColor: colors.background.card,
-    borderWidth: 1,
+    borderWidth: 1.2,
     borderColor: colors.border.default,
     borderRadius: 12,
     padding: 12,
