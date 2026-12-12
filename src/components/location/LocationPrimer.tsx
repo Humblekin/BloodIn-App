@@ -177,7 +177,9 @@ export function LocationPrimer({ forceOpen = false, onNotNow, onLocationReady, o
       <Modal visible={manualOpen} animationType="slide" onRequestClose={() => setManualOpen(false)}>
         <View style={styles.modal}>
           <Text style={styles.modalTitle}>Choose an approximate area</Text>
-          <Text style={styles.modalBody}>This saves your home area only; it does not use your city center as GPS. Nearby distance matching needs device location, which you can enable whenever you choose.</Text>
+          <Text style={styles.modalBody}>
+            This saves your selected area without replacing a live GPS fix. When the area has a map point, member order and distances are approximate. If it has no map point, you can still browse members without distances.
+          </Text>
           {loadingManual ? <ActivityIndicator color={Colors.primary.DEFAULT} /> : (
             <ScrollView contentContainerStyle={styles.options}>
               {(countryId === null ? countries : regionId === null ? regions : cities).map((item) => (

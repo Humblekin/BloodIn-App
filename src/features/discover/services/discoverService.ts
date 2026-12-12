@@ -19,6 +19,7 @@ export interface DiscoverResult {
   name: string;
   subtitle?: string;
   distanceKm?: number;
+  distanceIsApproximate?: boolean;
   bloodGroup?: string | null;
   memberCount?: number;
   isVerified?: boolean;
@@ -52,8 +53,9 @@ export const discoverService = {
       name: u.display_name || 'Anonymous',
       subtitle: u.is_connected
         ? 'Connected'
-        : [u.city_name, u.region_name].filter(Boolean).join(', ') || 'Nearby',
-      distanceKm: u.approximate_distance_km,
+        : [u.city_name, u.region_name].filter(Boolean).join(', ') ||
+          (u.approximate_distance_km == null ? 'BloodIn member' : 'Nearby'),
+      distanceKm: u.approximate_distance_km ?? undefined,
       bloodGroup: u.blood_group || null,
       avatarUrl: u.avatar_url,
       donationWillingness: u.donation_willingness,

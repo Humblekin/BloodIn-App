@@ -58,7 +58,7 @@ export interface NearbyUserResult {
   city_name: string | null;
   region_name: string | null;
   country_name: string | null;
-  approximate_distance_km: number;
+  approximate_distance_km: number | null;
   is_available: boolean;
   is_connected: boolean;
   is_premium: boolean;
@@ -257,7 +257,7 @@ export const locationService = {
         : MAX_LOCATION_ACCURACY_METERS) / 1000;
       throw new Error(
         Platform.OS === 'web'
-          ? `Browser location is too approximate to use (over ${maxDistanceKm} km accuracy). Allow precise location or keep using your last saved location.`
+          ? `Browser location is too approximate to save (over ${maxDistanceKm} km accuracy). Try a precise fix, choose an approximate area, or browse without distances.`
           : `Location accuracy is worse than ${maxDistanceKm} km. Turn on precise location and try again.`
       );
     }
@@ -385,7 +385,7 @@ export const locationService = {
 
         let coords: ValidCoordinates;
         try {
-          coords = await this.acquireCurrentPosition(Location.Accuracy.Balanced);
+          coords = await this.acquireCurrentPosition(Location.Accuracy.High);
         } catch {
           // A failed background refresh is expected on some devices. Keep the
           // existing fix and avoid emitting the same warning on every focus.
@@ -607,41 +607,12 @@ export const locationService = {
   }): Promise<void> {
     if (!userId) throw new Error('A signed-in user is required to save a home area.');
 
-    const homeArea = {
-      home_country_id: location.countryId,
-      home_region_id: location.regionId,
-      home_city_id: location.cityId,
-      // Prevent old/manual map points from being mistaken for the newly
-      // selected area. Nearby distances use a fresh GPS fix when available.
-      home_coordinates: null,
-      updated_at: new Date().toISOString(),
-    };
-
-    const { data, error } = await supabase
-      .from('user_locations')
-      .update(homeArea)
-      .eq('user_id', userId)
-      .select('user_id')
-      .maybeSingle();
-
+    const { error } = await supabase.rpc('set_user_home_area', {
+      p_country_id: location.countryId,
+      p_region_id: location.regionId,
+      p_city_id: location.cityId,
+    });
     if (error) throw error;
-    if (data) return;
-
-    const { error: insertError } = await supabase
-      .from('user_locations')
-      .insert({ user_id: userId, ...homeArea });
-
-    if (!insertError) return;
-    // A GPS update can create the row between the update and insert above.
-    if (insertError.code === '23505') {
-      const { error: retryError } = await supabase
-        .from('user_locations')
-        .update(homeArea)
-        .eq('user_id', userId);
-      if (!retryError) return;
-      throw retryError;
-    }
-    throw insertError;
   },
 
   async getUserLocation(userId: string) {
