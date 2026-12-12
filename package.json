@@ -58,5 +58,8 @@
     "test:user-deletion": "node scripts/test_user_deletion.js",
     "typecheck": "tsc --noEmit"
   },
+  "overrides": {
+    "cross-spawn": "^8.0.0"
+  },
   "private": true
 }
