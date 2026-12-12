@@ -2,7 +2,7 @@
 // Senior-quality landing surface: greeting + donor status, quick actions,
 // and a live feed of active blood requests near the user.
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Switch, ActivityIndicator, Image, ImageBackground, TextInput } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Switch, ImageBackground, TextInput } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Droplet, PlusCircle, MessageCircle, Bell, ChevronRight, MapPin, Clock, Search, Heart, MessageSquare, SlidersHorizontal } from 'lucide-react-native';
 import { Screen } from '@/components/layout/Screen';
@@ -20,6 +20,11 @@ import { Colors } from '@/constants/colors';
 import { FontFamily, FontSize, LineHeight } from '@/constants/typography';
 import { BorderRadius, Spacing, Shadows } from '@/constants/spacing';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CampaignCarousel } from '@/components/ui/CampaignCarousel';
+import { LoadingSkeleton } from '@/components/feedback/LoadingSkeleton';
+import { LocationPrimer } from '@/components/location/LocationPrimer';
+import { locationService } from '@/features/location/services/locationService';
+import { hasSeenLocationPrimer } from '@/features/location/locationPrimerStorage';
 
 interface QuickAction {
   key: string;
@@ -40,6 +45,30 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showLocationPrimer, setShowLocationPrimer] = useState(false);
+
+  useEffect(() => {
+    if (!user?.id) {
+      setShowLocationPrimer(false);
+      return;
+    }
+
+    let cancelled = false;
+    void (async () => {
+      const seen = await hasSeenLocationPrimer(user.id);
+      if (seen) return;
+      const permission = await locationService.checkLocationPermission();
+      if (!cancelled) {
+        setShowLocationPrimer(!permission.granted || !permission.servicesEnabled);
+      }
+    })().catch(() => {
+      if (!cancelled) setShowLocationPrimer(true);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
 
   const loadRequests = useCallback(async () => {
     try {
@@ -157,15 +186,7 @@ export default function HomeScreen() {
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity style={styles.donationHero} onPress={openDiscover} activeOpacity={0.92}>
-            <Text style={styles.donationHeadline}>Donate Blood{ '\n' }Save Life</Text>
-            <Image
-              source={require('../../../../assets/images/blood_donation_hero.jpg')}
-              style={styles.donationImage}
-              resizeMode="cover"
-              accessibilityLabel="A donor giving blood"
-            />
-          </TouchableOpacity>
+          <CampaignCarousel compact onPress={openDiscover} />
 
           <View style={styles.searchRow}>
             <View style={styles.searchField}>
@@ -203,6 +224,14 @@ export default function HomeScreen() {
           </View>
         </View>
 
+        {showLocationPrimer && (
+          <LocationPrimer
+            onNotNow={() => setShowLocationPrimer(false)}
+            onLocationReady={() => setShowLocationPrimer(false)}
+            onManualSaved={() => setShowLocationPrimer(false)}
+          />
+        )}
+
         <View style={styles.bodyContent}>
 
         {/* Quick actions */}
@@ -235,9 +264,7 @@ export default function HomeScreen() {
           </View>
 
           {loading ? (
-            <View style={styles.centeredState}>
-              <ActivityIndicator color={Colors.primary.DEFAULT} />
-            </View>
+            <LoadingSkeleton rows={2} inset={false} />
           ) : error ? (
             <Card variant="flat" style={styles.stateCard}>
               <Text style={styles.stateText}>{error}</Text>
@@ -428,7 +455,7 @@ const styles = StyleSheet.create({
       paddingBottom: Spacing.sm,
     },
     redPanel: {
-      backgroundColor: Colors.primary.DEFAULT,
+      backgroundColor: Colors.background.DEFAULT,
       paddingHorizontal: Spacing.md,
       paddingBottom: Spacing.md,
     },
@@ -443,7 +470,7 @@ const styles = StyleSheet.create({
       minWidth: 0,
     },
     welcomeText: {
-      color: 'rgba(255,255,255,0.84)',
+      color: Colors.dark.secondary,
       fontFamily: FontFamily.regular,
       fontSize: FontSize.xs,
       marginTop: 2,
@@ -452,13 +479,13 @@ const styles = StyleSheet.create({
       width: 32,
       height: 32,
       borderRadius: BorderRadius.full,
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.background.elevated,
       alignItems: 'center',
       justifyContent: 'center',
     },
     donationHero: {
       height: 174,
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.background.elevated,
       borderRadius: 14,
       overflow: 'hidden',
       marginBottom: Spacing.sm,
@@ -492,7 +519,7 @@ const styles = StyleSheet.create({
       borderRadius: BorderRadius.full,
       borderWidth: 1,
       borderColor: Colors.primary.subtle,
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.background.elevated,
     },
     searchInput: {
       flex: 1,
@@ -514,7 +541,7 @@ const styles = StyleSheet.create({
       width: 46,
       height: 46,
       borderRadius: BorderRadius.full,
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.background.elevated,
       borderWidth: 1,
       borderColor: Colors.primary.subtle,
       alignItems: 'center',
@@ -522,7 +549,7 @@ const styles = StyleSheet.create({
     },
     bodyContent: {
       flex: 1,
-      backgroundColor: '#F5F5F6',
+      backgroundColor: Colors.background.DEFAULT,
       paddingHorizontal: Spacing.md,
       paddingTop: Spacing.md,
     },
@@ -602,7 +629,7 @@ const styles = StyleSheet.create({
   greeting: {
     fontFamily: FontFamily.semibold,
     fontSize: FontSize.md,
-    color: Colors.white,
+    color: Colors.dark.DEFAULT,
   },
   heroRow: {
     alignItems: 'stretch',

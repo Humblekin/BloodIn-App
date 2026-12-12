@@ -4,13 +4,12 @@ import { View, Text, StyleSheet, Keyboard, Alert, type TextInput } from 'react-n
 import { useRouter } from 'expo-router';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Mail, Lock } from 'lucide-react-native';
+import { Mail, Lock, Droplet } from 'lucide-react-native';
 
 import { Screen } from '../../components/layout/Screen';
 import { Header } from '../../components/layout/Header';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
-import { HeroArtwork } from '../../components/ui/HeroArtwork';
 import { signInSchema, type SignInFormData } from '../../utils/validation';
 import { useAuthStore } from '../../features/auth/stores/authStore';
 import { Colors } from '../../constants/colors';
@@ -60,7 +59,10 @@ export default function LoginScreen() {
       <Screen scrollable padding keyboardAvoiding>
           <View style={styles.header}>
             <View style={styles.artworkContainer}>
-              <HeroArtwork size={200} />
+              <View style={styles.brandMark}>
+                <Droplet size={23} color={Colors.white} fill={Colors.white} />
+              </View>
+              <Text style={styles.brandEyebrow}>YOUR NETWORK, WITH YOU</Text>
             </View>
             <Text style={styles.title}>Welcome back</Text>
             <Text style={styles.subtitle}>Log in to your BloodIn account</Text>
@@ -143,6 +145,21 @@ const styles = StyleSheet.create({
   artworkContainer: {
     alignItems: 'center',
     marginBottom: Spacing.lg,
+  },
+  brandMark: {
+    width: 58,
+    height: 58,
+    borderRadius: 20,
+    backgroundColor: Colors.primary.dark,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.sm,
+  },
+  brandEyebrow: {
+    fontFamily: FontFamily.semibold,
+    fontSize: FontSize.xs,
+    letterSpacing: 1,
+    color: Colors.primary.DEFAULT,
   },
   title: {
     fontFamily: FontFamily.bold,

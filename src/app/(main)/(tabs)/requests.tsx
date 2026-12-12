@@ -1,6 +1,6 @@
 // Project LifeOrbit — Requests Screen
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Screen } from '@/components/layout/Screen';
 import { Header } from '@/components/layout/Header';
@@ -12,6 +12,7 @@ import { FontFamily, FontSize, LineHeight } from '@/constants/typography';
 import { BorderRadius, Spacing } from '@/constants/spacing';
 import { UrgencyBadge } from '@/features/requests/components/UrgencyBadge';
 import { requestService, type BloodRequestRow } from '@/features/requests/services/requestService';
+import { LoadingSkeleton } from '@/components/feedback/LoadingSkeleton';
 
 export default function RequestsScreen() {
   const router = useRouter();
@@ -89,9 +90,7 @@ export default function RequestsScreen() {
       <Header title="Blood Requests" variant="brand" />
       <Screen padding={false} backgroundColor={Colors.background.secondary}>
         {loading ? (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color={Colors.primary.DEFAULT} />
-          </View>
+          <LoadingSkeleton rows={4} />
         ) : (
           <FlatList
             data={requests}

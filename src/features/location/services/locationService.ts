@@ -7,6 +7,11 @@ import { calculateDistanceKm } from '@/utils/geo';
 const MAX_LOCATION_ACCURACY_METERS = 5000;
 const MAX_WEB_LOCATION_ACCURACY_METERS = 25000;
 const RETRY_LOCATION_ACCURACY_METERS = 1000;
+const HIGH_ACCURACY_TIMEOUT_MS = 15000;
+const BALANCED_ACCURACY_TIMEOUT_MS = 10000;
+const REFINEMENT_TIMEOUT_MS = 6000;
+const MAX_LOCATION_FIX_AGE_MS = 2 * 60 * 1000;
+const MAX_FUTURE_TIMESTAMP_SKEW_MS = 30 * 1000;
 const MAX_CITY_LABEL_DISTANCE_KM = 50;
 const MAX_REGION_RESOLVE_DISTANCE_KM = 150;
 
@@ -17,6 +22,17 @@ const AUTO_REFRESH_MIN_INTERVAL_MS = 2 * 60 * 1000;
 const CURRENT_LOCATION_MAX_AGE_MS = 15 * 60 * 1000;
 
 let lastAutoRefresh: { userId: string; at: number } | null = null;
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<T>((_, reject) => {
+    timeout = setTimeout(() => reject(new Error('LOCATION_FIX_TIMEOUT')), timeoutMs);
+  });
+
+  return Promise.race([promise, deadline]).finally(() => {
+    if (timeout !== undefined) clearTimeout(timeout);
+  });
+}
 
 export interface CountryRow { id: number; name: string; code: string; phone_code: string | null; }
 export interface RegionRow { id: number; country_id: number; name: string; }
@@ -58,6 +74,8 @@ export interface LocationRefreshResult {
   locationName?: string;
   reason?: 'no_user' | 'throttled' | 'permission' | 'unavailable' | 'no_change';
 }
+
+export type NearbyLocationSource = 'gps' | 'home' | 'none';
 
 export const locationService = {
   // ─── Device Location Acquisition & Permissions ────────
@@ -103,7 +121,7 @@ export const locationService = {
   async requestLocationPermission(): Promise<LocationPermissionResult> {
     try {
       const current = await Location.getForegroundPermissionsAsync();
-      const permission = current.granted
+      const permission = current.granted || !current.canAskAgain
         ? current
         : await Location.requestForegroundPermissionsAsync();
 
@@ -165,14 +183,17 @@ export const locationService = {
 
     let pos: Location.LocationObject;
     try {
-      pos = await Location.getCurrentPositionAsync({
+      pos = await withTimeout(Location.getCurrentPositionAsync({
         accuracy,
         mayShowUserSettingsDialog: Platform.OS === 'android',
-      });
+      }), HIGH_ACCURACY_TIMEOUT_MS);
     } catch (error) {
       if (accuracy !== Location.Accuracy.High) throw error;
-      console.warn('[Location] High-accuracy capture failed; retrying with balanced accuracy:', error);
-      pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      console.warn('[Location] High-accuracy capture failed or timed out; retrying with balanced accuracy:', error);
+      pos = await withTimeout(
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+        BALANCED_ACCURACY_TIMEOUT_MS
+      );
     }
 
     const firstAccuracy = pos.coords.accuracy;
@@ -182,10 +203,13 @@ export const locationService = {
       firstAccuracy > RETRY_LOCATION_ACCURACY_METERS
     ) {
       try {
-        const refinedPosition = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Highest,
-          mayShowUserSettingsDialog: Platform.OS === 'android',
-        });
+        const refinedPosition = await withTimeout(
+          Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Highest,
+            mayShowUserSettingsDialog: Platform.OS === 'android',
+          }),
+          REFINEMENT_TIMEOUT_MS
+        );
         const refinedAccuracy = refinedPosition.coords.accuracy;
         if (
           typeof refinedAccuracy === 'number' &&
@@ -204,6 +228,14 @@ export const locationService = {
     }
 
     const { latitude, longitude, accuracy: horizAccuracy } = pos.coords;
+    const now = Date.now();
+    if (
+      !Number.isFinite(pos.timestamp) ||
+      now - pos.timestamp > MAX_LOCATION_FIX_AGE_MS ||
+      pos.timestamp - now > MAX_FUTURE_TIMESTAMP_SKEW_MS
+    ) {
+      throw new Error('Location fix is stale or has an invalid timestamp. Try again with Location Services enabled.');
+    }
 
     // Strict coordinate validation
     if (
@@ -222,6 +254,9 @@ export const locationService = {
     const validAccuracy = typeof horizAccuracy === 'number' && Number.isFinite(horizAccuracy)
       ? horizAccuracy
       : null;
+    if (validAccuracy === null) {
+      throw new Error('Your device did not report location accuracy. Check Location Services and try again.');
+    }
     const maximumAccuracy = Platform.OS === 'web'
       ? MAX_WEB_LOCATION_ACCURACY_METERS
       : MAX_LOCATION_ACCURACY_METERS;
@@ -239,7 +274,7 @@ export const locationService = {
       latitude,
       longitude,
       accuracy: validAccuracy,
-      timestamp: pos.timestamp || Date.now(),
+      timestamp: pos.timestamp,
     };
   },
 
@@ -534,6 +569,54 @@ export const locationService = {
     if (error) throw error;
   },
 
+  /**
+   * Updates the user's home-area labels without pretending that a selected
+   * city is a live GPS fix. Existing current coordinates remain untouched.
+   */
+  async updateUserHomeArea(userId: string, location: {
+    countryId: number;
+    regionId: number;
+    cityId: number;
+  }): Promise<void> {
+    if (!userId) throw new Error('A signed-in user is required to save a home area.');
+
+    const homeArea = {
+      home_country_id: location.countryId,
+      home_region_id: location.regionId,
+      home_city_id: location.cityId,
+      // Prevent old/manual map points from being mistaken for the newly
+      // selected area. Nearby distances use a fresh GPS fix when available.
+      home_coordinates: null,
+      updated_at: new Date().toISOString(),
+    };
+
+    const { data, error } = await supabase
+      .from('user_locations')
+      .update(homeArea)
+      .eq('user_id', userId)
+      .select('user_id')
+      .maybeSingle();
+
+    if (error) throw error;
+    if (data) return;
+
+    const { error: insertError } = await supabase
+      .from('user_locations')
+      .insert({ user_id: userId, ...homeArea });
+
+    if (!insertError) return;
+    // A GPS update can create the row between the update and insert above.
+    if (insertError.code === '23505') {
+      const { error: retryError } = await supabase
+        .from('user_locations')
+        .update(homeArea)
+        .eq('user_id', userId);
+      if (!retryError) return;
+      throw retryError;
+    }
+    throw insertError;
+  },
+
   async getUserLocation(userId: string) {
     const { data, error } = await supabase
       .from('user_locations')
@@ -553,15 +636,30 @@ export const locationService = {
     return data;
   },
 
-  async hasCurrentLocation(userId: string): Promise<boolean> {
+  async getNearbyLocationSource(userId: string): Promise<NearbyLocationSource> {
     const { data, error } = await supabase
       .from('user_locations')
-      .select('current_coordinates, home_coordinates')
+      .select('current_coordinates, home_coordinates, coordinates_updated_at')
       .eq('user_id', userId)
       .maybeSingle();
 
     if (error) throw error;
-    return Boolean(data?.current_coordinates || data?.home_coordinates);
+    if (data?.current_coordinates) {
+      const updatedAt = data.coordinates_updated_at
+        ? new Date(data.coordinates_updated_at).getTime()
+        : 0;
+      const age = Date.now() - updatedAt;
+      return Number.isFinite(updatedAt) &&
+        age >= -MAX_FUTURE_TIMESTAMP_SKEW_MS &&
+        age <= CURRENT_LOCATION_MAX_AGE_MS
+        ? 'gps'
+        : 'none';
+    }
+    return data?.home_coordinates ? 'home' : 'none';
+  },
+
+  async hasCurrentLocation(userId: string): Promise<boolean> {
+    return (await this.getNearbyLocationSource(userId)) !== 'none';
   },
 
   // ─── Discovery ────────────────────────────────────────

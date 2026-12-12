@@ -16,8 +16,6 @@ import { useAuthStore } from '../../features/auth/stores/authStore';
 import { Colors } from '../../constants/colors';
 import { FontFamily, FontSize } from '../../constants/typography';
 import { Spacing } from '../../constants/spacing';
-import { Checkbox } from 'expo-checkbox'; // Need to install this or build custom
-
 // We'll build a simple custom checkbox since expo-checkbox isn't installed yet
 const CustomCheckbox = ({ value, onValueChange, label, error }: any) => (
   <View style={checkboxStyles.container}>
@@ -100,7 +98,7 @@ export default function RegisterScreen() {
               render={({ field: { onChange, onBlur, value } }) => (
                 <Input
                   label="Full Name / Display Name"
-                  placeholder="John Doe"
+                  placeholder="Your name"
                   autoCapitalize="words"
                   autoComplete="name"
                   leftIcon={<User size={20} color={Colors.dark.tertiary} />}

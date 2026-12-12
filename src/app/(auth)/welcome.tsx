@@ -1,6 +1,6 @@
 // Project LifeOrbit — Welcome Screen
 import React from 'react';
-import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Screen } from '../../components/layout/Screen';
 import { Button } from '../../components/ui/Button';
@@ -8,31 +8,31 @@ import { Colors } from '../../constants/colors';
 import { FontFamily, FontSize, LineHeight } from '../../constants/typography';
 import { Spacing } from '../../constants/spacing';
 import { Branding } from '../../constants/branding';
-import SocialFriends from '../../../assets/illustrations/social-friends.svg';
+import { CampaignCarousel } from '../../components/ui/CampaignCarousel';
 
 export default function WelcomeScreen() {
   const router = useRouter();
-  const { height: screenHeight } = useWindowDimensions();
-  const illustrationHeight = Math.min(screenHeight * 0.34, 260);
-  const illustrationWidth = illustrationHeight * (593.048 / 800.481);
-
   return (
-    <Screen padding safeArea="bottom">
+    <Screen scrollable padding safeArea="bottom" keyboardAvoiding={false}>
       <View style={styles.container}>
-        <View style={styles.content}>
-          <View
-            style={[
-              styles.illustration,
-              { width: illustrationWidth, height: illustrationHeight },
-            ]}
-            accessible
-            accessibilityRole="image"
-            accessibilityLabel="Friends supporting one another"
-          >
-            <SocialFriends width={illustrationWidth} height={illustrationHeight} />
-          </View>
+        <View style={styles.brandLine}>
+          <View style={styles.mark}><Text style={styles.markText}>B</Text></View>
           <Text style={styles.appName}>{Branding.appName}</Text>
-          <Text style={styles.description}>{Branding.appDescription}</Text>
+        </View>
+
+        <View style={styles.content}>
+          <Text style={styles.eyebrow}>A PEOPLE-POWERED NETWORK</Text>
+          <Text style={styles.headline}>When one of us{'\n'}needs help, we show up.</Text>
+          <Text style={styles.description}>
+            Find nearby support, connect with your community, and keep your verified donor journey in one place.
+          </Text>
+          <CampaignCarousel compact />
+          <View style={styles.tricolor}>
+            <View style={{ backgroundColor: '#A91F35' }} />
+            <View style={{ backgroundColor: '#A56E22' }} />
+            <View style={{ backgroundColor: '#28745B' }} />
+          </View>
+          <Text style={styles.note}>Built around care, community and choice.</Text>
         </View>
 
         <View style={styles.footer}>
@@ -59,35 +59,51 @@ export default function WelcomeScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    justifyContent: 'space-between',
+    flexGrow: 1,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.lg,
   },
+  brandLine: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginBottom: Spacing.xl },
+  mark: { width: 34, height: 34, borderRadius: 12, backgroundColor: Colors.primary.dark, alignItems: 'center', justifyContent: 'center' },
+  markText: { color: Colors.white, fontFamily: FontFamily.bold, fontSize: FontSize.md },
   content: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.xl,
   },
-  illustration: {
-    marginBottom: Spacing.xl,
+  eyebrow: {
+    color: Colors.primary.DEFAULT,
+    fontFamily: FontFamily.semibold,
+    fontSize: FontSize.xs,
+    letterSpacing: 1.1,
+    marginBottom: Spacing.sm,
+  },
+  headline: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize['2xl'],
+    lineHeight: 37,
+    letterSpacing: -0.5,
+    color: Colors.dark.DEFAULT,
+    marginBottom: Spacing.sm,
   },
   appName: {
     fontFamily: FontFamily.bold,
-    fontSize: FontSize['2xl'],
-    color: Colors.primary.DEFAULT,
+    fontSize: FontSize.md,
+    color: Colors.dark.DEFAULT,
   },
   description: {
     fontFamily: FontFamily.regular,
-    fontSize: FontSize.base,
-    lineHeight: LineHeight.base,
+    fontSize: FontSize.sm,
+    lineHeight: LineHeight.md,
     color: Colors.dark.secondary,
-    textAlign: 'center',
-    marginTop: Spacing.md,
+    marginBottom: Spacing.lg,
   },
+  tricolor: { flexDirection: 'row', width: 60, height: 3, borderRadius: 2, overflow: 'hidden', marginTop: Spacing.md },
+  tricolorChild: { flex: 1 },
+  note: { fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.dark.tertiary, marginTop: Spacing.xs },
   footer: {
     width: '100%',
     paddingTop: Spacing.xl,
-    gap: Spacing.md,
+    gap: Spacing.sm,
+    marginTop: Spacing.md,
   },
   button: {
     marginBottom: Spacing.xs,

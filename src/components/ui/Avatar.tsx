@@ -74,7 +74,7 @@ export function Avatar({ url, imageUrl, name, size = 'md', style, showBorder = f
 const styles = StyleSheet.create({
   container: {
     overflow: 'hidden',
-    backgroundColor: Colors.border.light,
+    backgroundColor: Colors.background.secondary,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.surface.DEFAULT,
   },
   fallbackContainer: {
-    backgroundColor: Colors.primary.subtle,
+    backgroundColor: '#EFE2D5',
   },
   initials: {
     fontFamily: FontFamily.semibold,

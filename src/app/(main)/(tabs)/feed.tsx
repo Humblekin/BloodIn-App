@@ -13,6 +13,7 @@ import { useAuthStore } from '@/features/auth/stores/authStore';
 import { Colors } from '@/constants/colors';
 import { FontFamily, FontSize } from '@/constants/typography';
 import { Spacing } from '@/constants/spacing';
+import { LoadingSkeleton } from '@/components/feedback/LoadingSkeleton';
 
 export default function FeedScreen() {
   const router = useRouter();
@@ -73,7 +74,9 @@ export default function FeedScreen() {
           onEndReached={loadMore}
           onEndReachedThreshold={0.4}
           ListEmptyComponent={
-            <View style={styles.centerState}>
+            refreshing ? (
+              <LoadingSkeleton rows={3} inset={false} />
+            ) : <View style={styles.centerState}>
               {error ? (
                 <>
                   <Text style={styles.stateEmoji}>Oops</Text>
@@ -90,7 +93,7 @@ export default function FeedScreen() {
                 </>
               )}
             </View>
-          }
+            }
           ListFooterComponent={
             hasMore && posts.length > 0 ? (
               <ActivityIndicator style={styles.footerLoader} color={Colors.primary.DEFAULT} />

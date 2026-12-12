@@ -11,6 +11,7 @@ import { Edit } from 'lucide-react-native';
 import { useMessages } from '@/features/messages/hooks/useMessages';
 import { useAuthStore } from '@/features/auth/stores/authStore';
 import type { ConversationRow } from '@/features/messages/services/messageService';
+import { LoadingSkeleton } from '@/components/feedback/LoadingSkeleton';
 
 export default function MessagesListScreen() {
   const router = useRouter();
@@ -88,9 +89,7 @@ export default function MessagesListScreen() {
       />
       <Screen padding={false} backgroundColor={Colors.background.DEFAULT}>
         {loading && conversations.length === 0 ? (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color={Colors.primary.DEFAULT} />
-          </View>
+          <LoadingSkeleton rows={5} inset={false} />
         ) : (
           <FlatList
             data={conversations}

@@ -2,69 +2,69 @@
 // Radar-style visualization of the user's nearby network (real profiles from
 // find_nearby_users). Tapping a node opens a LinkedIn-style profile sheet.
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, Alert, Linking, Platform, AppState } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, AppState, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect, useRouter } from 'expo-router';
-import Animated, { useSharedValue, withRepeat, withTiming, Easing, useAnimatedStyle } from 'react-native-reanimated';
+import { useFocusEffect } from 'expo-router';
 import { Activity, MapPin, RefreshCw, Droplet } from 'lucide-react-native';
 import { OrbitCanvas, OrbitNode } from '@/features/orbit/components/OrbitCanvas';
 import { OrbitProfileModal } from '@/features/orbit/components/OrbitProfileModal';
 import { orbitService } from '@/features/orbit/services/orbitService';
 import { locationService } from '@/features/location/services/locationService';
+import type { NearbyLocationSource } from '@/features/location/services/locationService';
 import { useAuthStore } from '@/features/auth/stores/authStore';
-import { Button } from '@/components/ui/Button';
+import { LocationPrimer } from '@/components/location/LocationPrimer';
 import { Colors } from '@/constants/colors';
+import { BLOOD_GROUPS } from '@/constants/bloodGroups';
 import { FontFamily, FontSize, LetterSpacing } from '@/constants/typography';
 import { Spacing } from '@/constants/spacing';
 
 function LiveIndicator() {
-  const pulse = useSharedValue(0);
-  useEffect(() => {
-    pulse.value = withRepeat(withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.ease) }), -1, true);
-  }, [pulse]);
-
-  const dotStyle = useAnimatedStyle(() => ({
-    opacity: 0.35 + pulse.value * 0.65,
-    transform: [{ scale: 0.8 + pulse.value * 0.4 }],
-  }));
-
   return (
     <View style={styles.livePill}>
       <View style={styles.liveDotSlot}>
-        <Animated.View style={[styles.liveDot, dotStyle]} />
+        <View style={styles.liveDot} />
       </View>
-      <Text style={styles.liveText}>LIVE</Text>
+      <Text style={styles.liveText}>NEARBY</Text>
     </View>
   );
 }
 
 export default function OrbitScreen() {
-  const router = useRouter();
   const { user, profile } = useAuthStore();
   const insets = useSafeAreaInsets();
   const [selectedNode, setSelectedNode] = useState<OrbitNode | null>(null);
   const [nodes, setNodes] = useState<OrbitNode[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [locating, setLocating] = useState(false);
   const [locationRequired, setLocationRequired] = useState(false);
+  const [locationDismissed, setLocationDismissed] = useState(false);
+  const [forceLocationPrimer, setForceLocationPrimer] = useState(false);
+  const [manualArea, setManualArea] = useState<string | null>(null);
+  const [locationSource, setLocationSource] = useState<NearbyLocationSource>('none');
   const [willingOnly, setWillingOnly] = useState(false);
+  const [selectedBloodGroup, setSelectedBloodGroup] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
+  const [focused, setFocused] = useState(false);
+  const [appActive, setAppActive] = useState(AppState.currentState === 'active');
 
-  const loadNetwork = useCallback(async (isWilling: boolean) => {
+  const loadNetwork = useCallback(async (isWilling: boolean, bloodGroup?: string) => {
     setLoading(true);
     setError(null);
     try {
       const nearby = await orbitService.getNearbyNodes({
         willingOnly: isWilling,
+        bloodGroup,
       });
-      setNodes(nearby);
+      setNodes(nearby.nodes);
+      setLocationSource(nearby.locationSource);
       setLocationRequired(false);
     } catch (err: any) {
       setNodes([]);
       if (err instanceof Error && err.message === 'LOCATION_REQUIRED') {
+        setLocationSource('none');
         setLocationRequired(true);
       } else {
+        setLocationRequired(false);
         console.warn('[Orbit] Failed to load network:', err);
         setError('Could not load your network right now.');
       }
@@ -76,7 +76,7 @@ export default function OrbitScreen() {
   // Silently refresh the stored current location when the screen gains focus
   // so travelling to another city updates the orbit origin automatically.
   const refreshAndLoad = useCallback(
-    async (isWilling: boolean, force = false) => {
+    async (isWilling: boolean, bloodGroup?: string, force = false) => {
       if (force) setRefreshing(true);
       try {
         if (user?.id) {
@@ -86,7 +86,7 @@ export default function OrbitScreen() {
             console.warn('[Orbit] Current-location refresh failed:', err);
           }
         }
-        await loadNetwork(isWilling);
+        await loadNetwork(isWilling, bloodGroup);
       } finally {
         if (force) setRefreshing(false);
       }
@@ -99,71 +99,39 @@ export default function OrbitScreen() {
   useFocusEffect(
     useCallback(() => {
       focusedRef.current = true;
-      void refreshAndLoad(willingOnly);
+      setFocused(true);
+      void refreshAndLoad(willingOnly, selectedBloodGroup);
       return () => {
         focusedRef.current = false;
+        setFocused(false);
       };
-    }, [refreshAndLoad, willingOnly])
+    }, [refreshAndLoad, willingOnly, selectedBloodGroup])
   );
 
   // Returning to the app after travelling should also refresh the origin.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
+      setAppActive(state === 'active');
       if (state === 'active' && focusedRef.current) {
-        void refreshAndLoad(willingOnly);
+        void refreshAndLoad(willingOnly, selectedBloodGroup);
       }
     });
     return () => subscription.remove();
-  }, [refreshAndLoad, willingOnly]);
-
-  const handleEnableLocation = async () => {
-    if (!user) {
-      router.push('/(auth)/welcome');
-      return;
-    }
-
-    setLocating(true);
-    try {
-      const res = await locationService.acquireAndSaveUserLocation(user.id);
-      if (res.success) {
-        setLocationRequired(false);
-        await loadNetwork(willingOnly);
-      } else {
-        const message = res.error || 'Please grant location permission to view nearby members on Orbit.';
-        const buttons = Platform.OS !== 'web' && message.includes('Settings')
-          ? [
-              { text: 'Cancel', style: 'cancel' as const },
-              { text: 'Open Settings', onPress: () => { void Linking.openSettings(); } },
-            ]
-          : undefined;
-        Alert.alert('Location Needed', message, buttons);
-      }
-    } catch (err: any) {
-      const message = err?.message || 'Could not acquire your current location.';
-      const buttons = Platform.OS !== 'web' && message.includes('Settings')
-        ? [
-            { text: 'Cancel', style: 'cancel' as const },
-            { text: 'Open Settings', onPress: () => { void Linking.openSettings(); } },
-          ]
-        : undefined;
-      Alert.alert('Location Error', message, buttons);
-    } finally {
-      setLocating(false);
-    }
-  };
+  }, [refreshAndLoad, willingOnly, selectedBloodGroup]);
 
   const handleToggleWilling = () => {
     const next = !willingOnly;
     setWillingOnly(next);
-    loadNetwork(next);
   };
 
   const statusText = locationRequired
-    ? 'Location is required to calculate geographic distances'
+    ? 'Location is needed for nearby distances; your precise coordinates stay private'
     : error
       ? error
       : loading
         ? 'Scanning your nearby radius…'
+        : locationSource === 'home'
+          ? 'Approximate distances use your saved home area, not live GPS'
         : nodes.length > 0
           ? `Showing ${nodes.length} nearest ${nodes.length === 1 ? 'member' : 'members'} (closest in center)`
           : willingOnly
@@ -182,7 +150,7 @@ export default function OrbitScreen() {
           <View style={styles.topRightActions}>
             {!locationRequired && (
               <TouchableOpacity
-                onPress={() => void refreshAndLoad(willingOnly, true)}
+                onPress={() => void refreshAndLoad(willingOnly, selectedBloodGroup, true)}
                 disabled={loading || refreshing}
                 style={styles.refreshIconBtn}
                 accessibilityLabel="Refresh Orbit and update location"
@@ -215,35 +183,91 @@ export default function OrbitScreen() {
         </View>
 
         <Text style={styles.status}>{statusText}</Text>
+        {!locationRequired && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.groupFilters}>
+            {['All', ...BLOOD_GROUPS].map((group) => {
+              const selected = group === 'All' ? !selectedBloodGroup : selectedBloodGroup === group;
+              return (
+                <TouchableOpacity
+                  key={group}
+                  style={[styles.groupFilter, selected && styles.groupFilterActive]}
+                  onPress={() => {
+                    const next = group === 'All' || selectedBloodGroup === group ? undefined : group;
+                    setSelectedBloodGroup(next);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={group === 'All' ? 'All blood groups' : `Filter by ${group}`}
+                >
+                  <Text style={[styles.groupFilterText, selected && styles.groupFilterTextActive]}>{group}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        )}
       </View>
 
       {/* Orbit Visualization or Location Onboarding */}
       <View style={styles.canvas}>
         {loading ? (
-          <View style={styles.centerState}>
-            <ActivityIndicator color={Colors.primary.DEFAULT} />
+          <View style={styles.loadingOrbit}>
+            <OrbitCanvas
+              nodes={[]}
+              active={false}
+              centerUser={profile ? { displayName: profile.display_name, avatarUrl: profile.avatar_url } : { displayName: 'You', avatarUrl: null }}
+            />
+            <View style={styles.loadingOrbitLabel}>
+              <View style={styles.loadingBar} />
+              <Text style={styles.loadingLabelText}>Refreshing your nearby network</Text>
+            </View>
+          </View>
+        ) : locationRequired && !locationDismissed ? (
+          <View style={styles.locationRequiredContainer}>
+            <LocationPrimer
+              forceOpen={forceLocationPrimer}
+              onNotNow={() => {
+                setForceLocationPrimer(false);
+                setLocationDismissed(true);
+              }}
+              onLocationReady={() => {
+                setForceLocationPrimer(false);
+                setLocationDismissed(false);
+                setManualArea(null);
+                setLocationRequired(false);
+                void loadNetwork(willingOnly, selectedBloodGroup);
+              }}
+              onManualSaved={(name) => {
+                setManualArea(name);
+                setForceLocationPrimer(false);
+                setLocationDismissed(true);
+                void loadNetwork(willingOnly, selectedBloodGroup);
+              }}
+            />
           </View>
         ) : locationRequired ? (
           <View style={styles.locationRequiredContainer}>
-            <View style={styles.locationIconRing}>
-              <MapPin size={38} color={Colors.primary.DEFAULT} />
-            </View>
-            <Text style={styles.locationRequiredTitle}>Enable Location Access</Text>
+            <View style={styles.locationIconRing}><MapPin size={30} color={Colors.primary.DEFAULT} /></View>
+            <Text style={styles.locationRequiredTitle}>{manualArea ? `${manualArea} saved` : 'Orbit is ready when you are'}</Text>
             <Text style={styles.locationRequiredText}>
-              Orbit maps donors, requests, and community members in concentric rings according to their real distance from you.
+              {manualArea
+                ? 'Your home area is saved. To see members sorted by approximate distance, enable device location whenever it suits you.'
+                : 'Nearby profiles need a location to calculate distance. You can explore other parts of BloodIn without enabling it.'}
             </Text>
-            <Button
-              title="Enable Location"
-              size="lg"
-              isLoading={locating}
-              onPress={handleEnableLocation}
-              leftIcon={<MapPin size={18} color={Colors.white} />}
-              style={styles.enableLocationBtn}
-            />
+            <TouchableOpacity
+              style={styles.locationOptions}
+              onPress={() => {
+                setForceLocationPrimer(true);
+                setLocationDismissed(false);
+              }}
+              accessibilityRole="button"
+            >
+              <Text style={styles.locationOptionsText}>Location options</Text>
+            </TouchableOpacity>
           </View>
         ) : (
           <OrbitCanvas
             nodes={nodes}
+            active={focused && appActive}
             centerUser={
               profile
                 ? { displayName: profile.display_name, avatarUrl: profile.avatar_url }
@@ -265,6 +289,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.orbit.background,
   },
   hud: {
+    backgroundColor: Colors.primary.dark,
     paddingHorizontal: Spacing['2xl'],
     paddingBottom: Spacing.sm,
   },
@@ -303,8 +328,8 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'rgba(5, 150, 105, 0.4)',
-    backgroundColor: 'rgba(5, 150, 105, 0.12)',
+    borderColor: 'rgba(40, 116, 91, 0.4)',
+    backgroundColor: 'rgba(40, 116, 91, 0.12)',
   },
   liveDotSlot: {
     width: 10,
@@ -366,6 +391,11 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.45)',
     marginTop: Spacing.xs,
   },
+  groupFilters: { gap: 6, paddingTop: Spacing.sm, paddingBottom: 2 },
+  groupFilter: { minWidth: 38, height: 30, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center', borderRadius: 15, borderWidth: 1, borderColor: 'rgba(255,254,250,0.24)', backgroundColor: 'rgba(255,254,250,0.06)' },
+  groupFilterActive: { backgroundColor: '#F1D6A0', borderColor: '#F1D6A0' },
+  groupFilterText: { color: 'rgba(255,254,250,0.8)', fontFamily: FontFamily.semibold, fontSize: FontSize.xs },
+  groupFilterTextActive: { color: Colors.primary.dark },
   canvas: {
     flex: 1,
   },
@@ -374,19 +404,37 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  loadingOrbit: { flex: 1 },
+  loadingOrbitLabel: {
+    position: 'absolute',
+    left: Spacing.lg,
+    right: Spacing.lg,
+    bottom: Spacing.xl,
+    minHeight: 58,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.md,
+    borderRadius: 14,
+    backgroundColor: Colors.background.elevated,
+    borderWidth: 1,
+    borderColor: Colors.border.light,
+  },
+  loadingBar: { width: 28, height: 28, borderRadius: 14, backgroundColor: Colors.primary.subtle },
+  loadingLabelText: { fontFamily: FontFamily.medium, fontSize: FontSize.sm, color: Colors.dark.secondary },
   locationRequiredContainer: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: Spacing['3xl'],
+    paddingHorizontal: Spacing.lg,
   },
   locationIconRing: {
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: 'rgba(122, 31, 43, 0.15)',
+    backgroundColor: Colors.primary.subtle,
     borderWidth: 1,
-    borderColor: 'rgba(122, 31, 43, 0.4)',
+    borderColor: Colors.primary.muted,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.xl,
@@ -394,19 +442,18 @@ const styles = StyleSheet.create({
   locationRequiredTitle: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.xl,
-    color: Colors.white,
+    color: Colors.dark.DEFAULT,
     textAlign: 'center',
     marginBottom: Spacing.sm,
   },
   locationRequiredText: {
     fontFamily: FontFamily.regular,
     fontSize: FontSize.sm,
-    color: 'rgba(255,255,255,0.6)',
+    color: Colors.dark.secondary,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: Spacing['2xl'],
   },
-  enableLocationBtn: {
-    width: '100%',
-  },
+  locationOptions: { minHeight: 46, paddingHorizontal: Spacing.lg, justifyContent: 'center', borderRadius: 24, backgroundColor: Colors.primary.subtle },
+  locationOptionsText: { fontFamily: FontFamily.semibold, fontSize: FontSize.sm, color: Colors.primary.dark },
 });

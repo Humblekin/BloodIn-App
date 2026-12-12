@@ -7,6 +7,9 @@ import { colors } from '@/constants/colors';
 import { typography } from '@/constants/typography';
 import { useBloodRequests } from '@/features/requests/hooks/useBloodRequests';
 import { useAuthStore } from '@/features/auth/stores/authStore';
+import { LocationPrimer } from '@/components/location/LocationPrimer';
+import type { ValidCoordinates } from '@/features/location/services/locationService';
+import { Colors } from '@/constants/colors';
 
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
@@ -22,6 +25,10 @@ export default function CreateRequestScreen() {
   const [contactNumber, setContactNumber] = useState('');
   const [additionalNotes, setAdditionalNotes] = useState('');
   const [safetyAccepted, setSafetyAccepted] = useState(false);
+  const [coordinates, setCoordinates] = useState<ValidCoordinates | null>(null);
+  const [locationOptionsHidden, setLocationOptionsHidden] = useState(false);
+  const [forceLocationPrimer, setForceLocationPrimer] = useState(false);
+  const [manualArea, setManualArea] = useState<string | null>(null);
 
   const handleSubmit = async () => {
     if (!bloodGroup || !hospitalName || !unitsRequired) {
@@ -35,6 +42,10 @@ export default function CreateRequestScreen() {
     }
 
     if (!session?.user.id) return;
+    if (!coordinates) {
+      Alert.alert('Location needed', 'Add your real device location before posting so the request can be placed accurately. You can still browse BloodIn without enabling location.');
+      return;
+    }
 
     try {
       // Create request expiring in 3 days for demo purposes
@@ -48,8 +59,8 @@ export default function CreateRequestScreen() {
         units_required: parseInt(unitsRequired, 10) || 1,
         contact_number: contactNumber,
         additional_notes: additionalNotes,
-        latitude: 5.6037, // Defaulting to Accra for MVP
-        longitude: -0.1870,
+        latitude: coordinates.latitude,
+        longitude: coordinates.longitude,
         expires_at: expiresAt.toISOString(),
       });
 
@@ -66,6 +77,46 @@ export default function CreateRequestScreen() {
       <Header title="New Request" showBack variant="brand" />
       
       <ScrollView contentContainerStyle={styles.scrollContent}>
+        {!coordinates && !locationOptionsHidden ? (
+          <LocationPrimer
+            forceOpen={forceLocationPrimer}
+            onNotNow={() => {
+              setForceLocationPrimer(false);
+              setLocationOptionsHidden(true);
+            }}
+            onLocationReady={(value) => {
+              if (value) setCoordinates(value);
+              setForceLocationPrimer(false);
+              setLocationOptionsHidden(true);
+              setManualArea(null);
+            }}
+            onManualSaved={(name) => {
+              setManualArea(name);
+              setForceLocationPrimer(false);
+              setLocationOptionsHidden(true);
+            }}
+          />
+        ) : !coordinates ? (
+          <View style={styles.locationNotice}>
+            <Text style={styles.locationNoticeTitle}>{manualArea ? `${manualArea} saved as home area` : 'Request location not set'}</Text>
+            <Text style={styles.locationNoticeBody}>
+              A blood request needs a real device location to be placed accurately. You can continue drafting and enable it only when ready.
+            </Text>
+            <Pressable
+              onPress={() => {
+                setForceLocationPrimer(true);
+                setLocationOptionsHidden(false);
+              }}
+              style={styles.locationOptions}
+            >
+              <Text style={styles.locationOptionsText}>Location options</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View style={styles.locationReady}>
+            <Text style={styles.locationReadyText}>Request location ready · captured from this device</Text>
+          </View>
+        )}
         
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Blood Group Needed *</Text>
@@ -195,12 +246,20 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background.default,
   },
   scrollContent: {
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 8,
     paddingBottom: 40,
   },
   section: {
     marginBottom: 24,
   },
+  locationNotice: { marginBottom: 18, padding: 16, backgroundColor: Colors.background.elevated, borderWidth: 1, borderColor: Colors.border.light, borderRadius: 14 },
+  locationNoticeTitle: { fontFamily: typography.fonts.semiBold, fontSize: typography.sizes.md, color: Colors.dark.DEFAULT },
+  locationNoticeBody: { fontFamily: typography.fonts.regular, fontSize: typography.sizes.sm, lineHeight: 20, color: Colors.dark.secondary, marginTop: 5 },
+  locationOptions: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: 12 },
+  locationOptionsText: { fontFamily: typography.fonts.semiBold, fontSize: typography.sizes.sm, color: Colors.primary.DEFAULT },
+  locationReady: { marginHorizontal: 16, marginTop: 8, marginBottom: 14, borderRadius: 10, backgroundColor: Colors.semantic.success.light, padding: 12 },
+  locationReadyText: { fontFamily: typography.fonts.medium, fontSize: typography.sizes.sm, color: Colors.semantic.success.dark },
   sectionTitle: {
     fontFamily: typography.fonts.semiBold,
     fontSize: typography.sizes.md,

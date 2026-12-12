@@ -34,14 +34,16 @@ export function Card({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: Colors.surface.DEFAULT,
-    borderRadius: BorderRadius.md,
+    backgroundColor: Colors.background.elevated,
+    borderRadius: BorderRadius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.border.light,
     overflow: 'hidden',
   },
   
   // Variants
   variant_elevated: {
-    ...Shadows.sm,
+    ...Shadows.none,
   },
   variant_outlined: {
     borderWidth: 1,
@@ -49,6 +51,7 @@ const styles = StyleSheet.create({
   },
   variant_flat: {
     backgroundColor: Colors.background.secondary,
+    borderWidth: 0,
   },
 
   // Padding

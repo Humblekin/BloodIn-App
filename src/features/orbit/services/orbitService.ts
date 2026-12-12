@@ -5,7 +5,7 @@
 // Geographic ordering model:
 //   Nearest eligible users first, farthest eligible users on outer rings.
 //   Inner ring = closest physical proximity, middle = intermediate, outer = broader perimeter.
-import { locationService, type NearbyUserResult } from '../../location/services/locationService';
+import { locationService, type NearbyLocationSource } from '../../location/services/locationService';
 import { supabase } from '@/lib/supabase/client';
 import type { OrbitNode } from '../components/OrbitCanvas';
 
@@ -15,13 +15,13 @@ export const orbitService = {
     radiusKm?: number;
     limit?: number;
     willingOnly?: boolean;
-  }): Promise<OrbitNode[]> {
+  }): Promise<{ nodes: OrbitNode[]; locationSource: NearbyLocationSource }> {
     const { data: authData } = await supabase.auth.getUser();
     const userId = authData.user?.id;
-    if (!userId) return [];
+    if (!userId) return { nodes: [], locationSource: 'none' };
 
-    const hasLocation = await locationService.hasCurrentLocation(userId);
-    if (!hasLocation) {
+    const locationSource = await locationService.getNearbyLocationSource(userId);
+    if (locationSource === 'none') {
       throw new Error('LOCATION_REQUIRED');
     }
 
@@ -43,22 +43,25 @@ export const orbitService = {
       return a.user_id.localeCompare(b.user_id);
     });
 
-    const nearThreshold = 10; // km — active glow indicator
-
-    return ordered.map((u, index) => ({
-      id: u.user_id,
-      type: 'user' as const,
-      distance: u.approximate_distance_km,
-      angle: (360 / Math.max(1, ordered.length)) * index,
-      active: u.is_connected || u.is_available || u.approximate_distance_km <= nearThreshold,
-      displayName: u.display_name,
-      bloodGroup: u.blood_group || undefined,
-      locationName: [u.city_name, u.region_name].filter(Boolean).join(', ') || undefined,
-      avatarUrl: u.avatar_url,
-      isPremium: u.is_premium,
-      donationWillingness: u.donation_willingness || 'unspecified',
-      isConnected: u.is_connected,
-      isAvailable: u.is_available,
-    }));
+    return {
+      locationSource,
+      nodes: ordered.map((u, index) => ({
+        id: u.user_id,
+        type: 'user' as const,
+        distance: u.approximate_distance_km,
+        angle: (360 / Math.max(1, ordered.length)) * index,
+        // Only members who explicitly enabled donation availability receive
+        // the availability accent in the Orbit view.
+        active: u.is_available,
+        displayName: u.display_name,
+        bloodGroup: u.blood_group || undefined,
+        locationName: [u.city_name, u.region_name].filter(Boolean).join(', ') || undefined,
+        avatarUrl: u.avatar_url,
+        isPremium: u.is_premium,
+        donationWillingness: u.donation_willingness || 'unspecified',
+        isConnected: u.is_connected,
+        isAvailable: u.is_available,
+      })),
+    };
   },
 };

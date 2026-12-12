@@ -1,12 +1,11 @@
 // Project LifeOrbit — Orbit Canvas component
-// Electron-configuration (Bohr model) style visualization: the current user is
-// the central "nucleus", surrounded by up to 3 concentric electron-shell rings.
-// Each shell holds profile nodes that revolve around the nucleus.
+// A map-inspired local network view. The centre is the viewer; profile nodes
+// follow softly revolving distance bands. Ring position is never a compass bearing.
 //
 // Self-measuring (onLayout) for proper phone fit, with enforced large gaps
 // between ring paths so nodes never feel cramped.
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, View, StyleSheet, TouchableOpacity, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { Droplet, Users } from 'lucide-react-native';
 import Animated, {
   useSharedValue,
@@ -14,10 +13,12 @@ import Animated, {
   withTiming,
   Easing,
   useAnimatedStyle,
+  cancelAnimation,
   type SharedValue,
 } from 'react-native-reanimated';
 import { Avatar } from '../../../components/ui/Avatar';
 import { Colors } from '../../../constants/colors';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 export interface OrbitNode {
   id: string;
@@ -42,6 +43,7 @@ interface OrbitCanvasProps {
   nodes?: OrbitNode[];
   centerUser?: { displayName: string; avatarUrl: string | null } | null;
   onNodePress?: (node: OrbitNode) => void;
+  active?: boolean;
 }
 
 const NODE_SIZE = 54;
@@ -54,16 +56,16 @@ const REVOLUTION_DURATION_MS = 90000;
 // Shell ring colours — every orbit uses the single brand colour so the shells
 // read as one cohesive atom (like path lines in a Bohr model diagram).
 const RING_COLORS = [
-  'rgba(122, 31, 43, 0.85)',
-  'rgba(122, 31, 43, 0.85)',
-  'rgba(122, 31, 43, 0.85)',
+  'rgba(169, 31, 53, 0.72)',
+  'rgba(169, 31, 53, 0.72)',
+  'rgba(169, 31, 53, 0.72)',
 ];
 
 // Soft outer glow underneath each ring to lift it off the background
 const RING_GLOW_COLORS = [
-  'rgba(122, 31, 43, 0.16)',
-  'rgba(122, 31, 43, 0.16)',
-  'rgba(122, 31, 43, 0.16)',
+  'rgba(169, 31, 53, 0.1)',
+  'rgba(169, 31, 53, 0.1)',
+  'rgba(169, 31, 53, 0.1)',
 ];
 
 const nodeColor = (type: OrbitNode['type']) => {
@@ -90,36 +92,12 @@ interface NodeCircleProps {
 function NodeCircle({ node, center, nodeSize, ringRadius, revolution, onNodePress }: NodeCircleProps) {
   const color = nodeColor(node.type);
 
-  const haloLayers = [
-    { size: 1, opacity: 0.07 },
-    { size: 0.66, opacity: 0.11 },
-    { size: 0.38, opacity: 0.16 },
-  ];
-
-  const haloStyleA = useAnimatedStyle(() => {
+  const haloStyle = useAnimatedStyle(() => {
     const theta = ((node.angle + revolution.value) * Math.PI) / 180;
-    const s = nodeSize * (1 + haloLayers[0].size);
+    const haloSize = nodeSize * 1.42;
     return {
-      left: center + ringRadius * Math.cos(theta) - s / 2,
-      top: center + ringRadius * Math.sin(theta) - s / 2,
-    };
-  });
-
-  const haloStyleB = useAnimatedStyle(() => {
-    const theta = ((node.angle + revolution.value) * Math.PI) / 180;
-    const s = nodeSize * (1 + haloLayers[1].size);
-    return {
-      left: center + ringRadius * Math.cos(theta) - s / 2,
-      top: center + ringRadius * Math.sin(theta) - s / 2,
-    };
-  });
-
-  const haloStyleC = useAnimatedStyle(() => {
-    const theta = ((node.angle + revolution.value) * Math.PI) / 180;
-    const s = nodeSize * (1 + haloLayers[2].size);
-    return {
-      left: center + ringRadius * Math.cos(theta) - s / 2,
-      top: center + ringRadius * Math.sin(theta) - s / 2,
+      left: center + ringRadius * Math.cos(theta) - haloSize / 2,
+      top: center + ringRadius * Math.sin(theta) - haloSize / 2,
     };
   });
 
@@ -130,31 +108,29 @@ function NodeCircle({ node, center, nodeSize, ringRadius, revolution, onNodePres
     return { left: x - nodeSize / 2, top: y - nodeSize / 2 };
   });
 
-  const reactor = (layer: { size: number; opacity: number }, style: any, idx: number) => (
-    <Animated.View
-      key={idx}
-      pointerEvents="none"
-      style={[
-        styles.nodeGlow,
-        { width: nodeSize * (1 + layer.size), height: nodeSize * (1 + layer.size), backgroundColor: color, opacity: layer.opacity },
-        style,
-      ]}
-    />
-  );
-
   return (
     <>
       {node.active && (
-        <>
-          {reactor(haloLayers[0], haloStyleA, 0)}
-          {reactor(haloLayers[1], haloStyleB, 1)}
-          {reactor(haloLayers[2], haloStyleC, 2)}
-        </>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.nodeGlow,
+            { width: nodeSize * 1.42, height: nodeSize * 1.42, backgroundColor: color, opacity: 0.12 },
+            haloStyle,
+          ]}
+        />
       )}
 
       <AnimatedTouchable
         activeOpacity={0.85}
         onPress={() => onNodePress?.(node)}
+        accessibilityRole="button"
+        accessibilityLabel={[
+          node.displayName || node.communityName || node.hospitalName || 'Nearby member',
+          node.bloodGroup ? `blood group ${node.bloodGroup}` : '',
+          Number.isFinite(node.distance) ? `${node.distance.toFixed(1)} kilometres away` : '',
+          node.isAvailable ? 'available to donate' : '',
+        ].filter(Boolean).join(', ')}
         style={[
           styles.node,
           { width: nodeSize, height: nodeSize, borderColor: color },
@@ -162,7 +138,10 @@ function NodeCircle({ node, center, nodeSize, ringRadius, revolution, onNodePres
         ]}
       >
         {node.type === 'user' ? (
-          <Avatar url={node.avatarUrl} name={node.displayName} size="md" />
+          <View style={styles.avatarWrap}>
+            <Avatar url={node.avatarUrl} name={node.displayName} size="md" />
+            {node.isAvailable && <View style={styles.availabilityDot} />}
+          </View>
         ) : (
           <View style={[styles.nodeIcon, { backgroundColor: color, width: nodeSize - 8, height: nodeSize - 8 }]}>
             {node.type === 'request' ? (
@@ -177,7 +156,7 @@ function NodeCircle({ node, center, nodeSize, ringRadius, revolution, onNodePres
   );
 }
 
-export function OrbitCanvas({ nodes = [], centerUser, onNodePress }: OrbitCanvasProps) {
+export function OrbitCanvas({ nodes = [], centerUser, onNodePress, active = true }: OrbitCanvasProps) {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
 
   const [contentSize, setContentSize] = useState({
@@ -198,8 +177,26 @@ export function OrbitCanvas({ nodes = [], centerUser, onNodePress }: OrbitCanvas
   const center = size / 2;
 
   const revolution = useSharedValue(0);
+  const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
 
   useEffect(() => {
+    let mounted = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((value) => { if (mounted) setReduceMotion(value); })
+      .catch(() => { if (mounted) setReduceMotion(false); });
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    return () => {
+      mounted = false;
+      subscription.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    cancelAnimation(revolution);
+    if (!active || reduceMotion !== false) {
+      revolution.value = 0;
+      return;
+    }
     revolution.value = withRepeat(
       withTiming(360, {
         duration: REVOLUTION_DURATION_MS,
@@ -208,7 +205,8 @@ export function OrbitCanvas({ nodes = [], centerUser, onNodePress }: OrbitCanvas
       -1,
       false
     );
-  }, [revolution]);
+    return () => cancelAnimation(revolution);
+  }, [active, reduceMotion, revolution]);
 
   // ── Shrink nodes on smaller canvases so rings stay clear ──
   const nodeSize = size >= 320 ? NODE_SIZE : MIN_NODE_SIZE;
@@ -262,7 +260,23 @@ export function OrbitCanvas({ nodes = [], centerUser, onNodePress }: OrbitCanvas
     <View style={styles.container} onLayout={onLayout}>
       {size > 0 && (
         <View style={{ width: size, height: size }}>
-          {/* Concentric electron-shell rings (Bohr model) */}
+          <Svg
+            pointerEvents="none"
+            width={size}
+            height={size}
+            viewBox="0 0 400 400"
+            style={StyleSheet.absoluteFill}
+          >
+            <Path d="M-30 112 C26 62 57 72 94 104 S165 154 217 111 S316 66 430 106" stroke="#9CA99F" strokeWidth="1" opacity=".44" fill="none" />
+            <Path d="M-34 139 C23 91 61 99 99 128 S166 176 224 137 S328 94 432 130" stroke="#9CA99F" strokeWidth="1" opacity=".34" fill="none" />
+            <Path d="M-28 168 C28 122 66 127 108 155 S171 202 233 164 S336 124 430 157" stroke="#A91F35" strokeWidth="1" opacity=".18" fill="none" />
+            <Path d="M-24 228 C28 190 75 186 119 215 S185 265 245 226 S344 188 430 220" stroke="#9CA99F" strokeWidth="1" opacity=".32" fill="none" />
+            <Path d="M-30 258 C31 219 81 217 124 245 S192 294 253 258 S349 216 432 250" stroke="#9CA99F" strokeWidth="1" opacity=".4" fill="none" />
+            <Path d="M-34 288 C30 253 86 249 131 277 S199 325 266 287 S355 247 432 280" stroke="#A91F35" strokeWidth="1" opacity=".17" fill="none" />
+            <Circle cx="72" cy="91" r="2.4" fill="#A56E22" opacity=".7" />
+            <Circle cx="316" cy="306" r="2.4" fill="#28745B" opacity=".7" />
+          </Svg>
+          {/* Geographic distance bands: placement indicates proximity, not direction. */}
           {ringRadii.map((r, i) => (
             <React.Fragment key={i}>
               {/* Soft glow under each shell to separate layers */}
@@ -400,15 +414,23 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface.DEFAULT,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000000',
-    shadowOpacity: 0.25,
-    shadowRadius: 5,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 5,
+    elevation: 2,
   },
   nodeGlow: {
     position: 'absolute',
     borderRadius: 999,
+  },
+  avatarWrap: { position: 'relative' },
+  availabilityDot: {
+    position: 'absolute',
+    top: -1,
+    right: -1,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: Colors.background.elevated,
+    backgroundColor: Colors.semantic.success.DEFAULT,
   },
   nodeIcon: {
     borderRadius: 999,
@@ -420,11 +442,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000000',
-    shadowOpacity: 0.4,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 10,
+    elevation: 4,
   },
   centerAvatar: {
     borderColor: Colors.surface.DEFAULT,

@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: BorderRadius.sm,
+    borderRadius: BorderRadius.md,
     gap: Spacing.sm,
   },
   fullWidth: {
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   },
   
   variant_outline: {
-    backgroundColor: Colors.transparent,
+    backgroundColor: Colors.background.elevated,
     borderWidth: 1,
     borderColor: Colors.border.dark,
   },

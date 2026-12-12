@@ -251,7 +251,7 @@ export default function RequestDetailScreen() {
           <View style={styles.disclaimerBox}>
             <AlertCircle size={16} color={colors.status.warning} />
             <Text style={styles.disclaimerText}>
-              Coordinate with the requester. Do not donate if you are unwell or have donated in the last 3 months.
+              Coordinate with the requester. Donation eligibility and timing should be confirmed with qualified staff at the facility.
             </Text>
           </View>
         )}

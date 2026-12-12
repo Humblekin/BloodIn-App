@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
 import { Header } from '../../components/layout/Header';
 import { Screen } from '../../components/layout/Screen';
 import { Colors } from '../../constants/colors';
@@ -10,6 +10,7 @@ import { useRouter } from 'expo-router';
 import { useNotifications } from '@/features/notifications/hooks/useNotifications';
 import { useAuthStore } from '@/features/auth/stores/authStore';
 import type { NotificationRow } from '@/features/notifications/services/notificationService';
+import { LoadingSkeleton } from '@/components/feedback/LoadingSkeleton';
 
 export default function NotificationsScreen() {
   const router = useRouter();
@@ -107,9 +108,7 @@ export default function NotificationsScreen() {
       <Header title="Notifications" showBack variant="brand" />
       <Screen padding={false} backgroundColor={Colors.background.secondary}>
         {loading && notifications.length === 0 ? (
-           <View style={styles.center}>
-             <ActivityIndicator size="large" color={Colors.primary.DEFAULT} />
-           </View>
+           <LoadingSkeleton rows={4} inset={false} />
         ) : (
           <FlatList
             data={notifications}
@@ -152,10 +151,6 @@ const styles = StyleSheet.create({
   },
   notificationUnread: {
     backgroundColor: Colors.white,
-    shadowColor: Colors.dark.DEFAULT,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
     elevation: 2,
   },
   iconContainer: {

@@ -51,11 +51,11 @@ export default function TabLayout() {
         tabBarInactiveTintColor: Colors.dark.tertiary,
         tabBarLabelStyle: styles.tabLabel,
         tabBarStyle: {
-          backgroundColor: Colors.surface.DEFAULT,
+           backgroundColor: Colors.background.elevated,
           borderTopWidth: StyleSheet.hairlineWidth,
           borderTopColor: Colors.border.light,
           height: TAB_CONTENT_HEIGHT + insets.bottom,
-          elevation: 4,
+           elevation: 0,
         },
       }}
     >

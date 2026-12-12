@@ -1,119 +1,119 @@
-// Project LifeOrbit — Color System
-// Professional, restrained palette for a health technology platform.
-// Every color has a purpose. No decorative gradients or neon effects.
+// BloodIn — warm, human palette inspired by Ghanaian daylight and red earth.
 
 export const Colors = {
   // ─── Brand ───────────────────────────────────────────────
   primary: {
-    DEFAULT: '#F20D19',       // Bright red — brand identity, primary actions
-    light: '#F54B55',         // Lighter red for pressed states
-    dark: '#D90B16',          // Deeper red for emphasis
-    subtle: '#FCE8EA',        // Pale red tint for backgrounds
-    muted: '#E9A0A5',         // Muted red for secondary elements
+    DEFAULT: '#A91F35',
+    light: '#C94A5B',
+    dark: '#79182A',
+    subtle: '#F6E8E8',
+    muted: '#D6A2A6',
   },
 
   // ─── Dark / Typography ──────────────────────────────────
   dark: {
-    DEFAULT: '#111827',       // Deep Charcoal — primary text, navigation
-    secondary: '#374151',     // Secondary text
-    tertiary: '#6B7280',      // Tertiary text, placeholders
-    muted: '#9CA3AF',         // Muted text, timestamps
+    DEFAULT: '#202724',
+    secondary: '#4F5A55',
+    tertiary: '#717C75',
+    muted: '#929B95',
   },
 
   // ─── Backgrounds ────────────────────────────────────────
   background: {
-    DEFAULT: '#F7F7F5',       // Soft Off-White — main background
-    secondary: '#F0F0EE',     // Slightly darker for sections
-    elevated: '#FFFFFF',      // White — cards, surfaces
+    DEFAULT: '#F7F4EE',
+    secondary: '#EEEAE1',
+    elevated: '#FFFEFA',
   },
 
   // ─── Surface ────────────────────────────────────────────
   surface: {
-    DEFAULT: '#FFFFFF',       // Cards, modals, sheets
-    secondary: '#F9FAFB',     // Slightly tinted surface
-    overlay: 'rgba(17, 24, 39, 0.5)',  // Modal overlays
+    DEFAULT: '#FFFEFA',
+    secondary: '#F4F1EA',
+    overlay: 'rgba(32, 39, 36, 0.56)',
   },
 
   // ─── Borders ────────────────────────────────────────────
   border: {
-    DEFAULT: '#E5E7EB',       // Standard border
-    light: '#F3F4F6',         // Subtle border
-    dark: '#D1D5DB',          // Emphasized border
-    focus: '#F20D19',         // Focus ring (primary)
+    DEFAULT: '#E1DDD3',
+    light: '#EBE7DE',
+    dark: '#CAC5BA',
+    focus: '#A91F35',
   },
 
   // ─── Semantic ───────────────────────────────────────────
   semantic: {
     // Critical / Emergency — used sparingly for blood requests, safety
     critical: {
-      DEFAULT: '#DC2626',
-      light: '#FEF2F2',
-      dark: '#991B1B',
-      text: '#DC2626',
+      DEFAULT: '#A91F35',
+      light: '#F6E8E8',
+      dark: '#79182A',
+      text: '#A91F35',
     },
     // Success — verification, completed actions
     success: {
-      DEFAULT: '#059669',
-      light: '#ECFDF5',
-      dark: '#065F46',
-      text: '#059669',
+      DEFAULT: '#28745B',
+      light: '#E8F2EC',
+      dark: '#1E5D48',
+      text: '#28745B',
     },
     // Warning — important notices, urgency
     warning: {
-      DEFAULT: '#D97706',
-      light: '#FFFBEB',
-      dark: '#92400E',
-      text: '#D97706',
+      DEFAULT: '#A56E22',
+      light: '#F6F0E2',
+      dark: '#765019',
+      text: '#8B5D1B',
     },
     // Info — neutral information, guidance
     info: {
-      DEFAULT: '#2563EB',
-      light: '#EFF6FF',
-      dark: '#1E40AF',
-      text: '#2563EB',
+      DEFAULT: '#536D70',
+      light: '#EAF0EF',
+      dark: '#3C5558',
+      text: '#3C5558',
     },
   },
 
   // ─── Verification Badge Colors ──────────────────────────
   verification: {
-    human: '#059669',         // Green checkmark
-    identity: '#2563EB',      // Blue shield
-    community: '#7C3AED',     // Purple badge
-    organization: '#0891B2',  // Teal badge
-    premium: '#D97706',       // Amber premium
+    human: '#28745B',
+    identity: '#536D70',
+    community: '#A56E22',
+    organization: '#536D70',
+    premium: '#A56E22',
   },
 
   // ─── Blood Group Colors (subtle, purposeful) ───────────
   bloodGroup: {
-    'A+': '#E74C3C',
-    'A-': '#C0392B',
-    'B+': '#3498DB',
-    'B-': '#2980B9',
-    'AB+': '#9B59B6',
-    'AB-': '#8E44AD',
-    'O+': '#27AE60',
-    'O-': '#229954',
+    'A+': '#9B3F48',
+    'A-': '#7D2D37',
+    'B+': '#386A81',
+    'B-': '#2E566B',
+    'AB+': '#6F4D78',
+    'AB-': '#573D61',
+    'O+': '#28745B',
+    'O-': '#1E5D48',
   },
 
   // ─── Orbit-specific Colors ─────────────────────────────
   orbit: {
-    background: '#111827',    // Deep dark background for orbit view
-    ring: 'rgba(242, 13, 25, 0.2)',   // Subtle red ring
-    ringActive: 'rgba(242, 13, 25, 0.4)',
-    node: '#FFFFFF',          // User avatars
-    nodeBorder: '#F20D19',
-    connectionLine: 'rgba(242, 13, 25, 0.15)',
-    glow: 'rgba(242, 13, 25, 0.1)',
-    centerRing: '#F20D19',
+    background: '#F2EFE7',
+    ring: 'rgba(169, 31, 53, 0.18)',
+    ringActive: 'rgba(169, 31, 53, 0.34)',
+    node: '#FFFEFA',
+    nodeBorder: '#A91F35',
+    connectionLine: 'rgba(83, 109, 112, 0.17)',
+    glow: 'rgba(169, 31, 53, 0.08)',
+    centerRing: '#A91F35',
   },
 
   // ─── Utility ────────────────────────────────────────────
-  white: '#FFFFFF',
-  black: '#000000',
+  white: '#FFFEFA',
+  black: '#202724',
   transparent: 'transparent',
 
   // ─── Premium ───────────────────────────────────────────
-  premium: '#D97706',
+  premium: '#A56E22',
+  ghanaGreen: '#28745B',
+  ghanaGold: '#A56E22',
 } as const;
 
 // Type for accessing color paths

@@ -100,12 +100,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border.DEFAULT,
     borderRadius: BorderRadius.md,
-    backgroundColor: Colors.surface.DEFAULT,
-    minHeight: 52,
+    backgroundColor: Colors.background.elevated,
+    minHeight: 54,
   },
   inputContainerFocused: {
     borderColor: Colors.primary.DEFAULT,
-    backgroundColor: Colors.primary.subtle,
+    backgroundColor: Colors.background.elevated,
   },
   inputContainerError: {
     borderColor: Colors.semantic.critical.DEFAULT,

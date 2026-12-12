@@ -24,6 +24,7 @@ import {
 import { Colors } from '@/constants/colors';
 import { FontFamily, FontSize } from '@/constants/typography';
 import { BorderRadius, Spacing } from '@/constants/spacing';
+import { LoadingSkeleton } from '@/components/feedback/LoadingSkeleton';
 
 const CARD_BENEFITS = [
   {
@@ -157,7 +158,7 @@ export default function DonateScreen() {
       <Header title="Donor Card" showBack variant="brand" />
       <Screen scrollable padding>
         {loading ? (
-          <Text style={styles.muted}>Loading…</Text>
+          <LoadingSkeleton rows={3} inset={false} />
         ) : loadError ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{loadError}</Text>
@@ -168,18 +169,21 @@ export default function DonateScreen() {
             {isActive && card && (
               <Card variant="elevated" padding="lg" style={styles.donorCard}>
                 <View style={styles.cardHeader}>
+                  <View style={styles.cardBrandMark}>
+                    <Droplet size={17} color={Colors.white} fill={Colors.white} />
+                  </View>
                   <View style={styles.cardHeaderText}>
-                    <Text style={styles.cardLabel}>DONOR CARD</Text>
+                    <Text style={styles.cardLabel}>BLOODIN · DONOR MEMBER</Text>
                     <Text style={styles.cardName}>
                       {profile?.display_name || 'BloodIn member'}
                     </Text>
-                    {profile?.blood_group && (
-                      <View style={styles.bloodChip}>
-                        <Text style={styles.bloodChipText}>{profile.blood_group}</Text>
-                      </View>
-                    )}
                   </View>
-                  <Heart size={24} color={Colors.primary.DEFAULT} fill={Colors.primary.DEFAULT} />
+                  {profile?.blood_group && (
+                    <View style={styles.bloodChip}>
+                      <Text style={styles.bloodChipLabel}>BLOOD GROUP</Text>
+                      <Text style={styles.bloodChipText}>{profile.blood_group}</Text>
+                    </View>
+                  )}
                 </View>
 
                 <View style={styles.qrBox}>
@@ -189,15 +193,16 @@ export default function DonateScreen() {
                     color={Colors.dark.DEFAULT}
                     backgroundColor={Colors.white}
                   />
+                  <Text style={styles.qrCaption}>SCAN TO RECORD A DONATION</Text>
                 </View>
 
-                <Text style={styles.codeLabel}>Card code</Text>
-                <Text selectable style={styles.codeText}>
-                  {card.memberCode}
-                </Text>
-                <Text style={styles.codeHint}>
-                  Show this QR or give this code to a verified health worker when you donate.
-                </Text>
+                <View style={styles.codeBlock}>
+                  <Text style={styles.codeLabel}>MEMBER CODE</Text>
+                  <Text selectable style={styles.codeText}>{card.memberCode}</Text>
+                  <Text style={styles.codeHint}>
+                    Show this code or QR to a verified health worker when you donate.
+                  </Text>
+                </View>
 
                 <View style={styles.statsRow}>
                   <View style={styles.stat}>
@@ -511,38 +516,62 @@ const styles = StyleSheet.create({
   },
   donorCard: {
     marginBottom: Spacing.lg,
+    backgroundColor: '#FFFCF8',
+    borderColor: '#E8DED4',
+    borderWidth: 1,
+    borderRadius: 24,
+    elevation: 3,
   },
   cardHeader: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    marginBottom: Spacing.lg,
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingBottom: Spacing.md,
+    marginBottom: Spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E8DED4',
+  },
+  cardBrandMark: {
+    width: 38,
+    height: 38,
+    borderRadius: 13,
+    backgroundColor: Colors.primary.dark,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   cardHeaderText: {
     flex: 1,
-    gap: 4,
+    gap: 3,
   },
   cardLabel: {
     fontFamily: FontFamily.bold,
-    fontSize: FontSize.xs,
-    color: Colors.primary.DEFAULT,
-    letterSpacing: 1.5,
+    fontSize: 9,
+    color: Colors.primary.dark,
+    letterSpacing: 1,
   },
   cardName: {
     fontFamily: FontFamily.bold,
-    fontSize: FontSize.xl,
+    fontSize: FontSize.md,
     color: Colors.dark.DEFAULT,
   },
   bloodChip: {
-    alignSelf: 'flex-start',
-    backgroundColor: `${Colors.primary.DEFAULT}14`,
-    borderRadius: BorderRadius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 68,
+    backgroundColor: '#F4E8D2',
+    borderRadius: 13,
     paddingHorizontal: Spacing.sm,
-    paddingVertical: 2,
+    paddingVertical: Spacing.xs,
+  },
+  bloodChipLabel: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 7,
+    color: Colors.dark.secondary,
+    letterSpacing: 0.7,
   },
   bloodChipText: {
-    fontFamily: FontFamily.semibold,
-    fontSize: FontSize.xs,
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.lg,
     color: Colors.primary.DEFAULT,
   },
   qrBox: {
@@ -550,21 +579,37 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignSelf: 'center',
     backgroundColor: Colors.white,
-    borderRadius: BorderRadius.md,
+    borderColor: '#E8DED4',
+    borderWidth: 1,
+    borderRadius: 18,
     padding: Spacing.md,
+  },
+  qrCaption: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 8,
+    color: Colors.dark.tertiary,
+    letterSpacing: 0.7,
+    marginTop: Spacing.sm,
+  },
+  codeBlock: {
+    alignItems: 'center',
+    backgroundColor: '#F7F1E9',
+    borderRadius: 15,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.md,
+    marginTop: Spacing.md,
     marginBottom: Spacing.lg,
   },
   codeLabel: {
-    fontFamily: FontFamily.medium,
-    fontSize: FontSize.xs,
+    fontFamily: FontFamily.bold,
+    fontSize: 9,
     color: Colors.dark.tertiary,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
     marginBottom: 4,
+    letterSpacing: 1.1,
   },
   codeText: {
     fontFamily: FontFamily.bold,
-    fontSize: FontSize['2xl'],
+    fontSize: FontSize.xl,
     color: Colors.dark.DEFAULT,
     letterSpacing: 2,
     marginBottom: Spacing.xs,
@@ -574,7 +619,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.xs,
     color: Colors.dark.secondary,
     lineHeight: 18,
-    marginBottom: Spacing.lg,
+    textAlign: 'center',
   },
   statsRow: {
     flexDirection: 'row',

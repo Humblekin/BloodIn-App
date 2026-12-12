@@ -8,8 +8,7 @@ import { Colors } from '../../constants/colors';
 import { FontFamily, FontSize } from '../../constants/typography';
 import { Spacing, ScreenPadding, TouchTarget } from '../../constants/spacing';
 
-// Surface = neutral white bar (detail screens). Brand = vivid-red bar that
-// matches the redesigned home header (top-level browsing screens).
+// Surface = warm paper; Brand = deep oxblood with restrained contrast.
 export type HeaderVariant = 'surface' | 'brand';
 
 export interface HeaderProps {
@@ -97,12 +96,12 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   solidBackground: {
-    backgroundColor: Colors.surface.DEFAULT,
+    backgroundColor: Colors.background.elevated,
     borderBottomWidth: 1,
     borderBottomColor: Colors.border.light,
   },
   brandBackground: {
-    backgroundColor: Colors.primary.DEFAULT,
+    backgroundColor: Colors.primary.dark,
   },
   content: {
     flexDirection: 'row',

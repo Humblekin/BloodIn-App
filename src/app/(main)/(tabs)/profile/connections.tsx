@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert } from 'react-native';
 import { Header } from '@/components/layout/Header';
 import { Screen } from '@/components/layout/Screen';
 import { Avatar } from '@/components/ui/Avatar';
@@ -17,6 +17,7 @@ import { BlockConfirmation } from '@/features/moderation/components/BlockConfirm
 import { ReportModal } from '@/features/moderation/components/ReportModal';
 import { PremiumBadge } from '@/features/premium/components/PremiumBadge';
 import type { Connection, ConnectionRequest } from '@/features/connections/services/connectionService';
+import { LoadingSkeleton } from '@/components/feedback/LoadingSkeleton';
 
 export default function ConnectionsScreen() {
   const router = useRouter();
@@ -180,9 +181,7 @@ export default function ConnectionsScreen() {
 
       <Screen padding={false} backgroundColor={Colors.background.secondary}>
         {loading && connections.length === 0 && requests.length === 0 ? (
-          <View style={styles.center}>
-             <ActivityIndicator size="large" color={Colors.primary.DEFAULT} />
-          </View>
+          <LoadingSkeleton rows={4} inset={false} />
         ) : (
           <FlatList
             data={(filter === 'all' ? connections : requests) as any[]}

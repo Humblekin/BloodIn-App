@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { Header } from '@/components/layout/Header';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
@@ -13,6 +14,7 @@ import { useBlocking } from '@/features/moderation/hooks/useModeration';
 import { moderationService } from '@/features/moderation/services/moderationService';
 import { profileService } from '@/features/profiles/services/profileService';
 import type { ProfileRow } from '@/types/database';
+import { LoadingSkeleton } from '@/components/feedback/LoadingSkeleton';
 
 interface BlockedUser {
   id: string;
@@ -20,6 +22,7 @@ interface BlockedUser {
 }
 
 export default function SafetyCenterScreen() {
+  const router = useRouter();
   const { session } = useAuthStore();
   const { unblockUser, loading } = useBlocking();
 
@@ -124,9 +127,7 @@ export default function SafetyCenterScreen() {
           </Text>
 
           {loadingBlocked ? (
-            <View style={styles.center}>
-              <ActivityIndicator size="large" color={Colors.primary.DEFAULT} />
-            </View>
+            <LoadingSkeleton rows={2} inset={false} />
           ) : blockedUsers.length === 0 ? (
             <View style={styles.emptyCard}>
               <UserCheck size={32} color={Colors.dark.tertiary} />
@@ -165,11 +166,11 @@ export default function SafetyCenterScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Tools</Text>
 
-          <TouchableOpacity style={styles.actionCard} activeOpacity={0.7} onPress={() => {/* Read our rules for a safe platform */}}>
+          <TouchableOpacity style={styles.actionCard} activeOpacity={0.7} onPress={() => router.push('/legal?document=terms')}>
             <FileText size={24} color={Colors.dark.secondary} />
             <View style={styles.actionTextGroup}>
-              <Text style={styles.actionTitle}>Community Guidelines</Text>
-              <Text style={styles.actionDesc}>Read our rules for a safe platform</Text>
+              <Text style={styles.actionTitle}>Terms of Use</Text>
+              <Text style={styles.actionDesc}>Read the BloodIn platform terms</Text>
             </View>
           </TouchableOpacity>
         </View>
