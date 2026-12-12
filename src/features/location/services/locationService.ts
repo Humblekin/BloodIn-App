@@ -3,13 +3,17 @@ import * as Location from 'expo-location';
 import { Platform } from 'react-native';
 import { supabase } from '@/lib/supabase/client';
 import { calculateDistanceKm } from '@/utils/geo';
+import {
+  canSaveBrowserLocation,
+  classifyNearbyLocationSource,
+  isAcceptableLocationAccuracy,
+  MAX_LOCATION_ACCURACY_METERS,
+  MAX_WEB_LOCATION_ACCURACY_METERS,
+  type NearbyLocationSource,
+} from '@/features/location/locationPolicy';
 
-const MAX_LOCATION_ACCURACY_METERS = 5000;
-const MAX_WEB_LOCATION_ACCURACY_METERS = 25000;
-const RETRY_LOCATION_ACCURACY_METERS = 1000;
 const HIGH_ACCURACY_TIMEOUT_MS = 15000;
 const BALANCED_ACCURACY_TIMEOUT_MS = 10000;
-const REFINEMENT_TIMEOUT_MS = 6000;
 const MAX_LOCATION_FIX_AGE_MS = 2 * 60 * 1000;
 const MAX_FUTURE_TIMESTAMP_SKEW_MS = 30 * 1000;
 const MAX_CITY_LABEL_DISTANCE_KM = 50;
@@ -22,6 +26,7 @@ const AUTO_REFRESH_MIN_INTERVAL_MS = 2 * 60 * 1000;
 const CURRENT_LOCATION_MAX_AGE_MS = 15 * 60 * 1000;
 
 let lastAutoRefresh: { userId: string; at: number } | null = null;
+const locationRefreshesInFlight = new Map<string, Promise<LocationRefreshResult>>();
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -75,7 +80,7 @@ export interface LocationRefreshResult {
   reason?: 'no_user' | 'throttled' | 'permission' | 'unavailable' | 'no_change';
 }
 
-export type NearbyLocationSource = 'gps' | 'home' | 'none';
+export type { NearbyLocationSource } from '@/features/location/locationPolicy';
 
 export const locationService = {
   // ─── Device Location Acquisition & Permissions ────────
@@ -176,50 +181,39 @@ export const locationService = {
    * Never silently falls back to hardcoded city coordinates.
    */
   async acquireCurrentPosition(accuracy: Location.Accuracy = Location.Accuracy.High): Promise<ValidCoordinates> {
-    const perm = await this.requestLocationPermission();
-    if (!perm.granted) {
-      throw new Error(perm.message || 'LOCATION_PERMISSION_DENIED');
-    }
-
     let pos: Location.LocationObject;
-    try {
-      pos = await withTimeout(Location.getCurrentPositionAsync({
-        accuracy,
-        mayShowUserSettingsDialog: Platform.OS === 'android',
-      }), HIGH_ACCURACY_TIMEOUT_MS);
-    } catch (error) {
-      if (accuracy !== Location.Accuracy.High) throw error;
-      console.warn('[Location] High-accuracy capture failed or timed out; retrying with balanced accuracy:', error);
-      pos = await withTimeout(
-        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
-        BALANCED_ACCURACY_TIMEOUT_MS
-      );
-    }
-
-    const firstAccuracy = pos.coords.accuracy;
-    if (
-      typeof firstAccuracy === 'number' &&
-      Number.isFinite(firstAccuracy) &&
-      firstAccuracy > RETRY_LOCATION_ACCURACY_METERS
-    ) {
+    if (Platform.OS === 'web') {
+      // Start browser geolocation synchronously from the calling button press.
+      // Permission API checks and all automatic browser refreshes are avoided.
       try {
-        const refinedPosition = await withTimeout(
-          Location.getCurrentPositionAsync({
-            accuracy: Location.Accuracy.Highest,
-            mayShowUserSettingsDialog: Platform.OS === 'android',
-          }),
-          REFINEMENT_TIMEOUT_MS
+        pos = await withTimeout(
+          Location.getCurrentPositionAsync({ accuracy }),
+          HIGH_ACCURACY_TIMEOUT_MS,
         );
-        const refinedAccuracy = refinedPosition.coords.accuracy;
-        if (
-          typeof refinedAccuracy === 'number' &&
-          Number.isFinite(refinedAccuracy) &&
-          refinedAccuracy < firstAccuracy
-        ) {
-          pos = refinedPosition;
-        }
       } catch (error) {
-        console.warn('[Location] Highest-accuracy retry failed; keeping the first valid fix:', error);
+        if (error instanceof Error && /denied|permission/i.test(error.message)) {
+          throw new Error('Location permission is blocked in this browser. Allow access for this site and try again.');
+        }
+        throw error;
+      }
+    } else {
+      const perm = await this.requestLocationPermission();
+      if (!perm.granted) {
+        throw new Error(perm.message || 'LOCATION_PERMISSION_DENIED');
+      }
+
+      try {
+        pos = await withTimeout(Location.getCurrentPositionAsync({
+          accuracy,
+          mayShowUserSettingsDialog: Platform.OS === 'android',
+        }), HIGH_ACCURACY_TIMEOUT_MS);
+      } catch (error) {
+        if (accuracy !== Location.Accuracy.High) throw error;
+        console.warn('[Location] High-accuracy capture failed or timed out; retrying with balanced accuracy:', error);
+        pos = await withTimeout(
+          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+          BALANCED_ACCURACY_TIMEOUT_MS
+        );
       }
     }
 
@@ -257,16 +251,14 @@ export const locationService = {
     if (validAccuracy === null) {
       throw new Error('Your device did not report location accuracy. Check Location Services and try again.');
     }
-    const maximumAccuracy = Platform.OS === 'web'
-      ? MAX_WEB_LOCATION_ACCURACY_METERS
-      : MAX_LOCATION_ACCURACY_METERS;
-    if (validAccuracy !== null && validAccuracy > maximumAccuracy) {
-      const maxDistanceKm = maximumAccuracy / 1000;
-      throw new Error(`Location accuracy is worse than ${maxDistanceKm} km. Enable precise location or use a mobile device for nearby matching.`);
-    }
-    if (Platform.OS === 'web' && validAccuracy !== null && validAccuracy > MAX_LOCATION_ACCURACY_METERS) {
-      console.warn(
-        `[Location] Browser supplied an approximate fix (about ${Math.round(validAccuracy / 1000)} km accuracy); nearby distances may be approximate.`
+    if (!isAcceptableLocationAccuracy(validAccuracy, Platform.OS)) {
+      const maxDistanceKm = (Platform.OS === 'web'
+        ? MAX_WEB_LOCATION_ACCURACY_METERS
+        : MAX_LOCATION_ACCURACY_METERS) / 1000;
+      throw new Error(
+        Platform.OS === 'web'
+          ? `Browser location is too approximate to use (over ${maxDistanceKm} km accuracy). Allow precise location or keep using your last saved location.`
+          : `Location accuracy is worse than ${maxDistanceKm} km. Turn on precise location and try again.`
       );
     }
 
@@ -290,6 +282,21 @@ export const locationService = {
   }> {
     try {
       const coords = await this.acquireCurrentPosition();
+
+      if (Platform.OS === 'web') {
+        const { data: savedLocation, error: savedLocationError } = await supabase
+          .from('user_locations')
+          .select('current_coordinates')
+          .eq('user_id', userId)
+          .maybeSingle();
+        if (savedLocationError) throw savedLocationError;
+        if (!canSaveBrowserLocation(savedLocation?.current_coordinates)) {
+          return {
+            success: false,
+            error: 'Your last saved location is being kept. To avoid replacing it with a less accurate browser reading, update your location on an Android device.',
+          };
+        }
+      }
 
       let countryId: number | undefined;
       let regionId: number | undefined;
@@ -346,93 +353,113 @@ export const locationService = {
     options?: { force?: boolean; minIntervalMs?: number }
   ): Promise<LocationRefreshResult> {
     if (!userId) return { updated: false, cityChanged: false, reason: 'no_user' };
-
-    const now = Date.now();
-    const minInterval = options?.minIntervalMs ?? AUTO_REFRESH_MIN_INTERVAL_MS;
-    if (
-      !options?.force &&
-      lastAutoRefresh?.userId === userId &&
-      now - lastAutoRefresh.at < minInterval
-    ) {
-      return { updated: false, cityChanged: false, reason: 'throttled' };
+    // Browsers require a direct user gesture for geolocation. Screen-focus and
+    // app-resume refreshes are therefore native-only; browser acquisition uses
+    // the explicit Enable location button instead.
+    if (Platform.OS === 'web') {
+      return { updated: false, cityChanged: false, reason: 'unavailable' };
     }
-    lastAutoRefresh = { userId, at: now };
+    const existingRefresh = locationRefreshesInFlight.get(userId);
+    if (existingRefresh) return existingRefresh;
 
-    try {
-      const [permission, servicesEnabled] = await Promise.all([
-        Location.getForegroundPermissionsAsync(),
-        Location.hasServicesEnabledAsync(),
-      ]);
-      if (!permission.granted || !servicesEnabled) {
-        return { updated: false, cityChanged: false, reason: 'permission' };
+    const refresh = (async (): Promise<LocationRefreshResult> => {
+      const now = Date.now();
+      const minInterval = options?.minIntervalMs ?? AUTO_REFRESH_MIN_INTERVAL_MS;
+      if (
+        !options?.force &&
+        lastAutoRefresh?.userId === userId &&
+        now - lastAutoRefresh.at < minInterval
+      ) {
+        return { updated: false, cityChanged: false, reason: 'throttled' };
       }
+      lastAutoRefresh = { userId, at: now };
 
-      let coords: ValidCoordinates;
       try {
-        coords = await this.acquireCurrentPosition(Location.Accuracy.Balanced);
+        const [permission, servicesEnabled] = await Promise.all([
+          Location.getForegroundPermissionsAsync(),
+          Location.hasServicesEnabledAsync(),
+        ]);
+        if (!permission.granted || !servicesEnabled) {
+          return { updated: false, cityChanged: false, reason: 'permission' };
+        }
+
+        let coords: ValidCoordinates;
+        try {
+          coords = await this.acquireCurrentPosition(Location.Accuracy.Balanced);
+        } catch {
+          // A failed background refresh is expected on some devices. Keep the
+          // existing fix and avoid emitting the same warning on every focus.
+          return { updated: false, cityChanged: false, reason: 'unavailable' };
+        }
+
+        let stored: any = null;
+        try {
+          stored = await this.getUserLocation(userId);
+        } catch (err) {
+          console.warn('[Location] Could not read stored location:', err);
+        }
+
+        let resolved: { countryId: number; regionId: number; cityId?: number; name: string } | null = null;
+        try {
+          resolved = await this.resolveNearestCity(coords.latitude, coords.longitude);
+        } catch (err) {
+          console.warn('[Location] Silent city resolution failed:', err);
+        }
+
+        const storedCityId: number | null = stored?.current_city_id ?? null;
+        const storedRegionId: number | null = stored?.current_region_id ?? null;
+        const storedUpdatedAt = stored?.coordinates_updated_at
+          ? new Date(stored.coordinates_updated_at).getTime()
+          : 0;
+        const stale =
+          !stored?.current_coordinates ||
+          !storedUpdatedAt ||
+          now - storedUpdatedAt > CURRENT_LOCATION_MAX_AGE_MS;
+
+        const cityChanged =
+          resolved != null &&
+          (resolved.cityId != null
+            ? resolved.cityId !== storedCityId
+            : resolved.regionId !== storedRegionId);
+
+        if (!options?.force && !cityChanged && !stale) {
+          return { updated: false, cityChanged: false, reason: 'no_change' };
+        }
+
+        // When resolution fails transiently, keep the last known hierarchy and
+        // only move the coordinates so locality labels do not get wiped.
+        const hierarchy = resolved
+          ? { countryId: resolved.countryId, regionId: resolved.regionId, cityId: resolved.cityId }
+          : {
+              countryId: stored?.current_country_id ?? undefined,
+              regionId: stored?.current_region_id ?? undefined,
+              cityId: stored?.current_city_id ?? undefined,
+            };
+
+        await this.updateUserLocation(userId, {
+          ...hierarchy,
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+        });
+
+        return {
+          updated: true,
+          cityChanged,
+          locationName: resolved?.name,
+        };
       } catch (err) {
-        console.warn('[Location] Silent current-location refresh failed:', err);
+        console.warn('[Location] refreshCurrentLocation failed:', err);
         return { updated: false, cityChanged: false, reason: 'unavailable' };
       }
+    })();
 
-      let stored: any = null;
-      try {
-        stored = await this.getUserLocation(userId);
-      } catch (err) {
-        console.warn('[Location] Could not read stored location:', err);
+    locationRefreshesInFlight.set(userId, refresh);
+    try {
+      return await refresh;
+    } finally {
+      if (locationRefreshesInFlight.get(userId) === refresh) {
+        locationRefreshesInFlight.delete(userId);
       }
-
-      let resolved: { countryId: number; regionId: number; cityId?: number; name: string } | null = null;
-      try {
-        resolved = await this.resolveNearestCity(coords.latitude, coords.longitude);
-      } catch (err) {
-        console.warn('[Location] Silent city resolution failed:', err);
-      }
-
-      const storedCityId: number | null = stored?.current_city_id ?? null;
-      const storedRegionId: number | null = stored?.current_region_id ?? null;
-      const storedUpdatedAt = stored?.coordinates_updated_at
-        ? new Date(stored.coordinates_updated_at).getTime()
-        : 0;
-      const stale =
-        !stored?.current_coordinates ||
-        !storedUpdatedAt ||
-        now - storedUpdatedAt > CURRENT_LOCATION_MAX_AGE_MS;
-
-      const cityChanged =
-        resolved != null &&
-        (resolved.cityId != null
-          ? resolved.cityId !== storedCityId
-          : resolved.regionId !== storedRegionId);
-
-      if (!options?.force && !cityChanged && !stale) {
-        return { updated: false, cityChanged: false, reason: 'no_change' };
-      }
-
-      // When resolution fails transiently, keep the last known hierarchy and
-      // only move the coordinates so locality labels do not get wiped.
-      const hierarchy = resolved
-        ? { countryId: resolved.countryId, regionId: resolved.regionId, cityId: resolved.cityId }
-        : {
-            countryId: stored?.current_country_id ?? undefined,
-            regionId: stored?.current_region_id ?? undefined,
-            cityId: stored?.current_city_id ?? undefined,
-          };
-
-      await this.updateUserLocation(userId, {
-        ...hierarchy,
-        latitude: coords.latitude,
-        longitude: coords.longitude,
-      });
-
-      return {
-        updated: true,
-        cityChanged,
-        locationName: resolved?.name,
-      };
-    } catch (err) {
-      console.warn('[Location] refreshCurrentLocation failed:', err);
-      return { updated: false, cityChanged: false, reason: 'unavailable' };
     }
   },
 
@@ -644,18 +671,7 @@ export const locationService = {
       .maybeSingle();
 
     if (error) throw error;
-    if (data?.current_coordinates) {
-      const updatedAt = data.coordinates_updated_at
-        ? new Date(data.coordinates_updated_at).getTime()
-        : 0;
-      const age = Date.now() - updatedAt;
-      return Number.isFinite(updatedAt) &&
-        age >= -MAX_FUTURE_TIMESTAMP_SKEW_MS &&
-        age <= CURRENT_LOCATION_MAX_AGE_MS
-        ? 'gps'
-        : 'none';
-    }
-    return data?.home_coordinates ? 'home' : 'none';
+    return classifyNearbyLocationSource(data);
   },
 
   async hasCurrentLocation(userId: string): Promise<boolean> {

@@ -119,6 +119,11 @@ export default function DiscoverScreen() {
       .filter(Boolean)
       .some((value) => value!.toLowerCase().includes(searchQuery.trim().toLowerCase())))
     : results;
+  const locationOriginMessage = locationSource === 'home'
+    ? 'Distances use your saved home area, not live GPS.'
+    : locationSource === 'saved'
+      ? 'Using your last saved location. Nearby distances may be out of date.'
+      : null;
 
   const renderFilterPill = (option: FilterOption) => (
     <TouchableOpacity
@@ -277,10 +282,10 @@ export default function DiscoverScreen() {
             </ScrollView>
           </View>
         )}
-        {activeFilter === 'people' && locationSource === 'home' && (
+        {activeFilter === 'people' && locationOriginMessage && (
           <View style={styles.locationOriginNotice}>
             <MapPin size={14} color={Colors.semantic.info.dark} />
-            <Text style={styles.locationOriginText}>Distances use your saved home area, not live GPS.</Text>
+            <Text style={styles.locationOriginText}>{locationOriginMessage}</Text>
           </View>
         )}
       </View>

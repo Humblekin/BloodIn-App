@@ -162,7 +162,7 @@ export function LocationPrimer({ forceOpen = false, onNotNow, onLocationReady, o
               <Text style={styles.secondaryText}>Open device settings</Text>
             </Pressable>
           )}
-          <Button title={busy ? 'Checking location…' : 'Enable location'} onPress={enable} isLoading={busy} fullWidth size="md" style={styles.enable} />
+          <Button title={busy ? 'Checking location…' : error ? 'Try again' : 'Enable location'} onPress={enable} isLoading={busy} fullWidth size="md" style={styles.enable} />
           <View style={styles.secondaryRow}>
             <Pressable onPress={openManual} style={styles.secondaryButton} accessibilityRole="button">
               <Text style={styles.secondaryText}>Choose an area</Text>

@@ -67,6 +67,8 @@ export const Input = forwardRef<TextInput, InputProps>(
             placeholderTextColor={Colors.dark.tertiary}
             onFocus={handleFocus}
             onBlur={handleBlur}
+            accessibilityLabel={props.accessibilityLabel ?? label}
+            accessibilityHint={props.accessibilityHint ?? error ?? hint}
             {...props}
             underlineColorAndroid="transparent"
           />

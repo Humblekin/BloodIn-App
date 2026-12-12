@@ -2,7 +2,7 @@
 // Radar-style visualization of the user's nearby network (real profiles from
 // find_nearby_users). Tapping a node opens a LinkedIn-style profile sheet.
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, AppState, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, AppState, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { Activity, MapPin, RefreshCw, Droplet } from 'lucide-react-native';
@@ -130,6 +130,8 @@ export default function OrbitScreen() {
       ? error
       : loading
         ? 'Scanning your nearby radius…'
+        : locationSource === 'saved'
+          ? 'Using your last saved location; distances may be out of date'
         : locationSource === 'home'
           ? 'Approximate distances use your saved home area, not live GPS'
         : nodes.length > 0
@@ -153,7 +155,7 @@ export default function OrbitScreen() {
                 onPress={() => void refreshAndLoad(willingOnly, selectedBloodGroup, true)}
                 disabled={loading || refreshing}
                 style={styles.refreshIconBtn}
-                accessibilityLabel="Refresh Orbit and update location"
+                accessibilityLabel={Platform.OS === 'web' ? 'Refresh nearby members' : 'Refresh Orbit and update location'}
               >
                 {refreshing ? (
                   <ActivityIndicator size="small" color="rgba(255,255,255,0.6)" />

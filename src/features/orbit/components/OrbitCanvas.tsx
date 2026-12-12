@@ -112,7 +112,6 @@ function NodeCircle({ node, center, nodeSize, ringRadius, revolution, onNodePres
     <>
       {node.active && (
         <Animated.View
-          pointerEvents="none"
           style={[
             styles.nodeGlow,
             { width: nodeSize * 1.42, height: nodeSize * 1.42, backgroundColor: color, opacity: 0.12 },
@@ -261,11 +260,10 @@ export function OrbitCanvas({ nodes = [], centerUser, onNodePress, active = true
       {size > 0 && (
         <View style={{ width: size, height: size }}>
           <Svg
-            pointerEvents="none"
             width={size}
             height={size}
             viewBox="0 0 400 400"
-            style={StyleSheet.absoluteFill}
+            style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}
           >
             <Path d="M-30 112 C26 62 57 72 94 104 S165 154 217 111 S316 66 430 106" stroke="#9CA99F" strokeWidth="1" opacity=".44" fill="none" />
             <Path d="M-34 139 C23 91 61 99 99 128 S166 176 224 137 S328 94 432 130" stroke="#9CA99F" strokeWidth="1" opacity=".34" fill="none" />
@@ -281,7 +279,6 @@ export function OrbitCanvas({ nodes = [], centerUser, onNodePress, active = true
             <React.Fragment key={i}>
               {/* Soft glow under each shell to separate layers */}
               <View
-                pointerEvents="none"
                 style={[
                   styles.ringGlow,
                   {
@@ -295,7 +292,6 @@ export function OrbitCanvas({ nodes = [], centerUser, onNodePress, active = true
               />
               {/* Clear visible path line */}
               <View
-                pointerEvents="none"
                 style={[
                   styles.ring,
                   {
@@ -312,7 +308,6 @@ export function OrbitCanvas({ nodes = [], centerUser, onNodePress, active = true
 
           {/* Center node ring — nucleus boundary */}
           <View
-            pointerEvents="none"
             style={[
               styles.nucleusRing,
               {
@@ -327,7 +322,6 @@ export function OrbitCanvas({ nodes = [], centerUser, onNodePress, active = true
           {/* Center user glow — the nucleus halo */}
           {centerUser && (
             <View
-              pointerEvents="none"
               style={[
                 styles.centerGlow,
                 {
@@ -394,17 +388,20 @@ const styles = StyleSheet.create({
     position: 'absolute',
     borderRadius: 999,
     borderWidth: 0.5,
+    pointerEvents: 'none',
   },
   ringGlow: {
     position: 'absolute',
     borderRadius: 999,
     borderWidth: 5,
     opacity: 1,
+    pointerEvents: 'none',
   },
   nucleusRing: {
     position: 'absolute',
     borderRadius: 999,
     borderWidth: 2,
+    pointerEvents: 'none',
     borderColor: 'rgba(122, 31, 43, 0.55)',
   },
   node: {
@@ -419,6 +416,7 @@ const styles = StyleSheet.create({
   nodeGlow: {
     position: 'absolute',
     borderRadius: 999,
+    pointerEvents: 'none',
   },
   avatarWrap: { position: 'relative' },
   availabilityDot: {
@@ -452,6 +450,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     borderRadius: 999,
     borderWidth: 2,
+    pointerEvents: 'none',
     borderColor: Colors.orbit.centerRing,
     opacity: 0.18,
   },

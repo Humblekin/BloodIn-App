@@ -100,7 +100,7 @@ export default function LoginScreen() {
                   label="Password"
                   placeholder="Enter your password"
                   secureTextEntry
-                  autoComplete="password"
+                  autoComplete="current-password"
                   returnKeyType="go"
                   onSubmitEditing={handleSubmit(onSubmit)}
                   leftIcon={<Lock size={20} color={Colors.dark.tertiary} />}

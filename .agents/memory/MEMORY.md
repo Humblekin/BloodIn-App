@@ -1,0 +1,1 @@
+- [Location data compatibility](location-data-compatibility.md) — Legacy user coordinates must remain usable without new metadata and must not be overwritten by coarse browser reads.

@@ -54,7 +54,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "test": "node scripts/test_overhaul.js",
+    "test": "node scripts/test_overhaul.js && node scripts/test_location_policy.cjs",
     "test:user-deletion": "node scripts/test_user_deletion.js",
     "typecheck": "tsc --noEmit"
   },
