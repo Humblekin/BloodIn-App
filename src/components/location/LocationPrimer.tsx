@@ -146,7 +146,7 @@ export function LocationPrimer({ forceOpen = false, onNotNow, onLocationReady, o
           <Text style={styles.kicker}>YOUR CHOICE, ALWAYS</Text>
           <Text style={styles.title}>Find support close to home</Text>
           <Text style={styles.body}>
-            Location helps BloodIn sort nearby people by approximate distance. Your exact location is not shown on your profile. You can still explore communities without it.
+            Location helps BloodIn sort nearby people by approximate distance. Your exact location is never shown on your profile. You can still browse members by blood group without distances.
           </Text>
           <View style={styles.privacy}>
             <ShieldCheck size={15} color={Colors.semantic.success.DEFAULT} />

@@ -35,8 +35,8 @@ export const orbitService = {
     // Geographic Proximity Ordering:
     // Nearest eligible users strictly first, farthest later. Stable secondary sort by user_id.
     const ordered = [...validRows].sort((a, b) => {
-      const distA = a.approximate_distance_km;
-      const distB = b.approximate_distance_km;
+      const distA = a.approximate_distance_km ?? Number.POSITIVE_INFINITY;
+      const distB = b.approximate_distance_km ?? Number.POSITIVE_INFINITY;
       if (distA !== distB) {
         return distA - distB;
       }
@@ -49,6 +49,7 @@ export const orbitService = {
         id: u.user_id,
         type: 'user' as const,
         distance: u.approximate_distance_km,
+        distanceIsApproximate: locationSource === 'home',
         angle: (360 / Math.max(1, ordered.length)) * index,
         // Only members who explicitly enabled donation availability receive
         // the availability accent in the Orbit view.

@@ -88,9 +88,11 @@ export function OrbitProfileModal({ node, onClose }: OrbitProfileModalProps) {
   // Format real geographic distance
   const formattedDistance =
     typeof node.distance === 'number' && Number.isFinite(node.distance)
-      ? node.distance < 1
-        ? `${Math.round(node.distance * 1000)} m away`
-        : `${node.distance.toFixed(1)} km away`
+      ? `${node.distanceIsApproximate ? 'Approx. ' : ''}${
+          node.distance < 1
+            ? `${Math.round(node.distance * 1000)} m away`
+            : `${node.distance.toFixed(1)} km away`
+        }`
       : null;
 
   const handleMessage = async () => {
@@ -233,12 +235,14 @@ export function OrbitProfileModal({ node, onClose }: OrbitProfileModalProps) {
                 )}
 
                 {/* Location & Real Distance */}
-                <View style={styles.locationRow}>
-                  <MapPin size={13} color={Colors.dark.tertiary} />
-                  <Text style={styles.locationText} numberOfLines={1}>
-                    {[node.locationName, formattedDistance].filter(Boolean).join(' · ')}
-                  </Text>
-                </View>
+                {(node.locationName || formattedDistance) ? (
+                  <View style={styles.locationRow}>
+                    <MapPin size={13} color={Colors.dark.tertiary} />
+                    <Text style={styles.locationText} numberOfLines={1}>
+                      {[node.locationName, formattedDistance].filter(Boolean).join(' · ')}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
             </View>
 

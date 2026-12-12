@@ -47,7 +47,10 @@ export default function OrbitScreen() {
   const [focused, setFocused] = useState(false);
   const [appActive, setAppActive] = useState(AppState.currentState === 'active');
 
-  const loadNetwork = useCallback(async (isWilling: boolean, bloodGroup?: string) => {
+  const loadNetwork = useCallback(async (
+    isWilling: boolean,
+    bloodGroup?: string,
+  ): Promise<NearbyLocationSource> => {
     setLoading(true);
     setError(null);
     try {
@@ -58,6 +61,7 @@ export default function OrbitScreen() {
       setNodes(nearby.nodes);
       setLocationSource(nearby.locationSource);
       setLocationRequired(false);
+      return nearby.locationSource;
     } catch (err: any) {
       setNodes([]);
       if (err instanceof Error && err.message === 'LOCATION_REQUIRED') {
@@ -68,6 +72,7 @@ export default function OrbitScreen() {
         console.warn('[Orbit] Failed to load network:', err);
         setError('Could not load your network right now.');
       }
+      return 'none';
     } finally {
       setLoading(false);
     }
@@ -79,14 +84,17 @@ export default function OrbitScreen() {
     async (isWilling: boolean, bloodGroup?: string, force = false) => {
       if (force) setRefreshing(true);
       try {
-        if (user?.id) {
-          try {
-            await locationService.refreshCurrentLocation(user.id, { force });
-          } catch (err) {
-            console.warn('[Orbit] Current-location refresh failed:', err);
+        const source = await loadNetwork(isWilling, bloodGroup);
+        if (!user?.id || source === 'none') return;
+
+        try {
+          const refresh = await locationService.refreshCurrentLocation(user.id, { force });
+          if (refresh.updated) {
+            await loadNetwork(isWilling, bloodGroup);
           }
+        } catch (err) {
+          console.warn('[Orbit] Current-location refresh failed:', err);
         }
-        await loadNetwork(isWilling, bloodGroup);
       } finally {
         if (force) setRefreshing(false);
       }

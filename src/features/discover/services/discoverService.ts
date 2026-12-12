@@ -18,6 +18,7 @@ export interface DiscoverResult {
   type: DiscoverItemType;
   name: string;
   subtitle?: string;
+  locationName?: string;
   distanceKm?: number;
   distanceIsApproximate?: boolean;
   bloodGroup?: string | null;
@@ -47,19 +48,22 @@ export const discoverService = {
       throw err;
     }
 
-    return (users || []).map((u) => ({
-      id: u.user_id,
-      type: 'person' as const,
-      name: u.display_name || 'Anonymous',
-      subtitle: u.is_connected
-        ? 'Connected'
-        : [u.city_name, u.region_name].filter(Boolean).join(', ') ||
-          (u.approximate_distance_km == null ? 'BloodIn member' : 'Nearby'),
-      distanceKm: u.approximate_distance_km ?? undefined,
-      bloodGroup: u.blood_group || null,
-      avatarUrl: u.avatar_url,
-      donationWillingness: u.donation_willingness,
-    }));
+    return (users || []).map((u) => {
+      const locationName = [u.city_name, u.region_name].filter(Boolean).join(', ') || undefined;
+      return {
+        id: u.user_id,
+        type: 'person' as const,
+        name: u.display_name || 'Anonymous',
+        subtitle: u.is_connected
+          ? 'Connected'
+          : locationName || (u.approximate_distance_km == null ? 'BloodIn member' : 'Nearby'),
+        locationName,
+        distanceKm: u.approximate_distance_km ?? undefined,
+        bloodGroup: u.blood_group || null,
+        avatarUrl: u.avatar_url,
+        donationWillingness: u.donation_willingness,
+      };
+    });
   },
 
   async searchCommunities(options?: {

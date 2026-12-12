@@ -2,8 +2,8 @@
 // Discover relevant people, communities, and organizations in the BloodIn
 // network. People results come from the privacy-aware find_nearby_users RPC;
 // communities and organizations come from live Supabase queries (RLS-protected).
-import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Keyboard, ScrollView } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Keyboard, ScrollView, Platform } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Search, MapPin, Users, Building2, Droplet } from 'lucide-react-native';
 import { Screen } from '@/components/layout/Screen';
@@ -25,6 +25,10 @@ import { Spacing } from '@/constants/spacing';
 import type { OrbitNode } from '@/features/orbit/components/OrbitCanvas';
 
 type FilterType = 'people' | 'communities' | 'organizations';
+type LoadResultsOptions = {
+  refreshLocation?: boolean;
+  preserveResults?: boolean;
+};
 
 interface FilterOption {
   id: FilterType;
@@ -54,40 +58,46 @@ export default function DiscoverScreen() {
   const [locationSource, setLocationSource] = useState<NearbyLocationSource>('none');
   const [error, setError] = useState<string | null>(null);
   const [selectedNode, setSelectedNode] = useState<OrbitNode | null>(null);
+  const loadResultsRef = useRef<((options?: LoadResultsOptions) => Promise<void>) | null>(null);
 
   useEffect(() => {
     setSearchQuery(search || '');
   }, [search]);
 
-  const loadResults = useCallback(async () => {
-    setLoading(true);
+  const loadResults = useCallback(async (options?: LoadResultsOptions): Promise<void> => {
+    if (!options?.preserveResults) setLoading(true);
     setError(null);
     try {
       if (activeFilter === 'people') {
-        // Keep the stored current location fresh so travelling to a new city
-        // changes the nearby results automatically (throttled; never prompts).
-        if (user?.id) {
-          try {
-            await locationService.refreshCurrentLocation(user.id);
-          } catch (err) {
-            console.warn('[Discover] Current-location refresh failed:', err);
-          }
-        }
         const source = user ? await locationService.getNearbyLocationSource(user.id) : 'none';
         setLocationSource(source);
-        if (source === 'none') {
-          setLocationRequired(true);
-          setResults([]);
-          return;
-        }
-
-        setLocationRequired(false);
+        setLocationRequired(source === 'none');
         const people = await discoverService.searchPeople({
           limit: 100,
           willingOnly,
           bloodGroup: selectedBloodGroup,
         });
-        setResults(people);
+        setResults(people.map((person) => ({
+          ...person,
+          distanceIsApproximate: source === 'home' && person.distanceKm != null,
+        })));
+
+        // Show results from stored coordinates immediately. A native GPS
+        // refresh runs afterward and reloads only when it actually updates.
+        if (
+          source !== 'none' &&
+          options?.refreshLocation !== false &&
+          user?.id &&
+          Platform.OS !== 'web'
+        ) {
+          void locationService.refreshCurrentLocation(user.id).then((refresh) => {
+            if (refresh.updated) {
+              void loadResultsRef.current?.({ refreshLocation: false, preserveResults: true });
+            }
+          }).catch((refreshError) => {
+            console.warn('[Discover] Current-location refresh failed:', refreshError);
+          });
+        }
       } else if (activeFilter === 'communities') {
         setLocationSource('none');
         setLocationRequired(false);
@@ -104,9 +114,16 @@ export default function DiscoverScreen() {
       setError('Could not load results right now.');
       setResults([]);
     } finally {
-      setLoading(false);
+      if (!options?.preserveResults) setLoading(false);
     }
   }, [activeFilter, user?.id, willingOnly, selectedBloodGroup]);
+
+  useEffect(() => {
+    loadResultsRef.current = loadResults;
+    return () => {
+      if (loadResultsRef.current === loadResults) loadResultsRef.current = null;
+    };
+  }, [loadResults]);
 
   useFocusEffect(
     useCallback(() => {
@@ -120,10 +137,12 @@ export default function DiscoverScreen() {
       .some((value) => value!.toLowerCase().includes(searchQuery.trim().toLowerCase())))
     : results;
   const locationOriginMessage = locationSource === 'home'
-    ? 'Distances use your saved home area, not live GPS.'
+    ? 'Approximate distances use your selected home area.'
     : locationSource === 'saved'
       ? 'Using your last saved location. Nearby distances may be out of date.'
-      : null;
+      : manualArea
+        ? `${manualArea} is saved. Browsing without distances until coordinates are available.`
+        : 'Browsing blood group members without location-based distances.';
 
   const renderFilterPill = (option: FilterOption) => (
     <TouchableOpacity
@@ -142,12 +161,13 @@ export default function DiscoverScreen() {
       setSelectedNode({
         id: item.id,
         type: 'user',
-        distance: item.distanceKm ?? 0,
+        distance: item.distanceKm ?? null,
         angle: 0,
         active: true,
         displayName: item.name,
         bloodGroup: item.bloodGroup || undefined,
-        locationName: item.subtitle === 'Connected' ? undefined : item.subtitle,
+        locationName: item.locationName,
+        distanceIsApproximate: item.distanceIsApproximate,
         avatarUrl: item.avatarUrl,
         donationWillingness: item.donationWillingness as any,
       });
@@ -162,9 +182,11 @@ export default function DiscoverScreen() {
     const isPerson = item.type === 'person';
     const formattedDistance =
       item.distanceKm != null && Number.isFinite(item.distanceKm)
-        ? item.distanceKm < 1
-          ? `${Math.round(item.distanceKm * 1000)} m`
-          : `${item.distanceKm.toFixed(1)} km`
+        ? `${item.distanceIsApproximate ? 'Approx. ' : ''}${
+            item.distanceKm < 1
+              ? `${Math.round(item.distanceKm * 1000)} m`
+              : `${item.distanceKm.toFixed(1)} km`
+          }`
         : null;
 
     return (
@@ -185,9 +207,9 @@ export default function DiscoverScreen() {
               <>
                 {item.subtitle === 'Connected' ? (
                   <Badge label="Connected" variant="outline" />
-                ) : (
+                ) : item.locationName || formattedDistance ? (
                   <MapPin size={12} color={Colors.dark.tertiary} />
-                )}
+                ) : null}
                 {formattedDistance != null && (
                   <Text style={styles.metaText}>{formattedDistance}</Text>
                 )}
@@ -286,6 +308,20 @@ export default function DiscoverScreen() {
           <View style={styles.locationOriginNotice}>
             <MapPin size={14} color={Colors.semantic.info.dark} />
             <Text style={styles.locationOriginText}>{locationOriginMessage}</Text>
+            <TouchableOpacity
+              style={styles.locationOriginAction}
+              onPress={() => {
+                setForceLocationPrimer(true);
+                setLocationRequired(true);
+                setLocationDismissed(false);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={locationSource === 'none' ? 'Set location' : 'Update location'}
+            >
+              <Text style={styles.locationOriginActionText}>
+                {locationSource === 'none' ? 'Set location' : 'Update'}
+              </Text>
+            </TouchableOpacity>
           </View>
         )}
       </View>
@@ -293,59 +329,35 @@ export default function DiscoverScreen() {
       <Screen padding={false}>
         {loading ? (
           <LoadingSkeleton rows={5} />
-        ) : locationRequired && !locationDismissed ? (
-          <View style={styles.locationState}>
-            <LocationPrimer
-              forceOpen={forceLocationPrimer}
-              onNotNow={() => {
-                setForceLocationPrimer(false);
-                setLocationDismissed(true);
-              }}
-              onLocationReady={() => {
-                setForceLocationPrimer(false);
-                setLocationDismissed(false);
-                setManualArea(null);
-                setLocationRequired(false);
-                void loadResults();
-              }}
-              onManualSaved={(name) => {
-                setManualArea(name);
-                setForceLocationPrimer(false);
-                setLocationDismissed(true);
-                setError('');
-                void loadResults();
-              }}
-            />
-          </View>
-        ) : locationRequired ? (
-          <View style={styles.centerState}>
-            <MapPin size={26} color={Colors.primary.DEFAULT} />
-            <Text style={styles.stateTitle}>Nearby people need a location</Text>
-            <Text style={styles.stateText}>
-              {manualArea
-                ? `${manualArea} is saved as your home area. Nearby matching still needs device location.`
-                : 'You can keep browsing communities and organizations, or choose a location when you are ready.'}
-            </Text>
-            <TouchableOpacity
-              style={styles.locationOptions}
-              onPress={() => {
-                setForceLocationPrimer(true);
-                setLocationDismissed(false);
-              }}
-              accessibilityRole="button"
-            >
-              <Text style={styles.locationOptionsText}>Location options</Text>
-            </TouchableOpacity>
-          </View>
-        ) : error ? (
-          <View style={styles.centerState}>
-            <Text style={styles.stateText}>{error}</Text>
-          </View>
         ) : (
           <FlatList
             data={filteredResults}
             keyExtractor={(item) => item.id}
             renderItem={renderResult}
+            ListHeaderComponent={
+              activeFilter === 'people' && locationRequired && !locationDismissed ? (
+                <LocationPrimer
+                  forceOpen={forceLocationPrimer}
+                  onNotNow={() => {
+                    setForceLocationPrimer(false);
+                    setLocationDismissed(true);
+                  }}
+                  onLocationReady={() => {
+                    setForceLocationPrimer(false);
+                    setLocationDismissed(false);
+                    setManualArea(null);
+                    void loadResults({ refreshLocation: false });
+                  }}
+                  onManualSaved={(name) => {
+                    setManualArea(name);
+                    setForceLocationPrimer(false);
+                    setLocationDismissed(true);
+                    setError('');
+                    void loadResults({ refreshLocation: false });
+                  }}
+                />
+              ) : null
+            }
             contentContainerStyle={[
               styles.listContent,
               filteredResults.length === 0 && { flexGrow: 1 },
@@ -354,7 +366,7 @@ export default function DiscoverScreen() {
             ListEmptyComponent={
               <View style={styles.centerState}>
                 <Text style={styles.stateText}>
-                  No {activeFilter} found{searchQuery.trim() ? ' matching your search' : ''}.
+                  {error || `No ${activeFilter} found${searchQuery.trim() ? ' matching your search' : ''}.`}
                 </Text>
               </View>
             }
@@ -440,8 +452,10 @@ const styles = StyleSheet.create({
   bloodPillActive: { backgroundColor: Colors.primary.dark, borderColor: Colors.primary.dark },
   bloodPillText: { fontFamily: FontFamily.semibold, fontSize: FontSize.xs, color: Colors.dark.secondary },
   bloodPillTextActive: { color: Colors.white },
-  locationOriginNotice: { flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: Spacing.lg, marginBottom: Spacing.sm, paddingHorizontal: Spacing.sm, minHeight: 34, borderRadius: 10, backgroundColor: Colors.semantic.info.light },
+  locationOriginNotice: { flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: Spacing.lg, marginBottom: Spacing.sm, paddingHorizontal: Spacing.sm, paddingVertical: Spacing.xs, minHeight: 42, borderRadius: 10, backgroundColor: Colors.semantic.info.light },
   locationOriginText: { flex: 1, fontFamily: FontFamily.medium, fontSize: FontSize.xs, color: Colors.semantic.info.dark },
+  locationOriginAction: { minHeight: 34, justifyContent: 'center', paddingHorizontal: Spacing.sm, borderRadius: 9, backgroundColor: Colors.background.elevated },
+  locationOriginActionText: { fontFamily: FontFamily.semibold, fontSize: FontSize.xs, color: Colors.primary.dark },
   listContent: {
     padding: Spacing.lg,
     gap: Spacing.md,

@@ -23,7 +23,8 @@ import Svg, { Circle, Path } from 'react-native-svg';
 export interface OrbitNode {
   id: string;
   type: 'user' | 'community' | 'request';
-  distance: number;
+  distance?: number | null;
+  distanceIsApproximate?: boolean;
   angle: number;
   active?: boolean;
   displayName?: string;
@@ -127,7 +128,9 @@ function NodeCircle({ node, center, nodeSize, ringRadius, revolution, onNodePres
         accessibilityLabel={[
           node.displayName || node.communityName || node.hospitalName || 'Nearby member',
           node.bloodGroup ? `blood group ${node.bloodGroup}` : '',
-          Number.isFinite(node.distance) ? `${node.distance.toFixed(1)} kilometres away` : '',
+          typeof node.distance === 'number' && Number.isFinite(node.distance)
+            ? `${node.distanceIsApproximate ? 'approximately ' : ''}${node.distance.toFixed(1)} kilometres away`
+            : '',
           node.isAvailable ? 'available to donate' : '',
         ].filter(Boolean).join(', ')}
         style={[
